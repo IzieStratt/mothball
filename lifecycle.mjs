@@ -5,7 +5,7 @@
 //   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply]            one pass (cron it daily): sends prompts, archives the unanswered
 //   SLACK_TOKEN=xoxb-... SLACK_APP_TOKEN=xapp-... node lifecycle.mjs serve   listens for button clicks (socket mode) and does a pass every hour
 //
-// the archive notices (here and from the reaper's --notify) have a bring-it-back button the creator can press; set SLACK_ADMIN_TOKEN if the bot cant unarchive on its own
+// the archive notices (here and from mothball's --notify) have a bring-it-back button the creator can press; set SLACK_ADMIN_TOKEN if the bot cant unarchive on its own
 // flags: --days 30  --grace 7  --keep-active 20  --state lifecycle-state.json
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -28,7 +28,7 @@ const say = {
   restored: (id) => `its back :yesyes: <#${id}>`,
   restoredZzz: (id, zzz) => `its back <#${id}> but i couldnt put the old name back so its still called ${zzz}, rename it urself or ask an admin`,
   cantRestore: (why) => `couldnt bring it back (${why}), ask an admin and they can`,
-  reaped: (name, zzz, months) => `hey, i archived #${name} cause nobody said anything in it for ${months} months (its called ${zzz} now, nothing got deleted). if you still want it press the button and its back`,
+  mothballed: (name, zzz, months) => `hey, i archived #${name} cause nobody said anything in it for ${months} months (its called ${zzz} now, nothing got deleted). if you still want it press the button and its back`,
   kept: (id) => `ok keeping <#${id}> :yesyes:`,
   archived: (name, zzz) => `ok, archived #${name}. its called ${zzz} now and nothing got deleted. changed ur mind? press the button`,
   expired: (name, zzz) => `didnt hear back so i archived #${name} (${zzz} now). nothing got deleted, press the button if you want it back`,
@@ -77,11 +77,11 @@ export async function restore(api, o, state, { channel, user, now = Date.now() /
   return 'restore';
 }
 
-// tell a creator their channel got archived, with a bring-it-back button (used by the reaper too)
+// tell a creator their channel got archived, with a bring-it-back button (used by mothball too)
 export async function notifyArchived(api, o, state, { id, name, zzz, creator, months }) {
   const t = o.team ? { team_id: o.team } : {};
   const dm = await api('conversations.open', { users: creator, ...t }); if (!dm.ok) return false;
-  const text = say.reaped(name, zzz, months);
+  const text = say.mothballed(name, zzz, months);
   const m = await api('chat.postMessage', { channel: dm.channel.id, text, blocks: JSON.stringify(withRestore(text, id)) }); if (!m.ok) return false;
   state.archived ??= {}; state.archived[id] = { name, zzz, creator, dm: dm.channel.id, ts: m.ts };
   return true;
@@ -117,7 +117,7 @@ export async function lifecycle(api, o, state, now = Date.now() / 1000, log = co
     out.archived.push(p.name);
   }
 
-  // 2. ask about channels that just turned `days` old. only recent ones, the old backlog is the reaper's job
+  // 2. ask about channels that just turned `days` old. only recent ones, the old backlog is mothball's job
   let cursor = '';
   do {
     const j = await api('conversations.list', { types: 'public_channel', exclude_archived: 'true', limit: '1000', ...(cursor && { cursor }), ...t });

@@ -1,11 +1,11 @@
 {
   "display_information": {
-    "name": "channel-reaper",
+    "name": "mothball",
     "description": "Deletes barely-used dead channels; renames and archives other dead channels."
   },
   "features": {
     "bot_user": {
-      "display_name": "channel-reaper",
+      "display_name": "mothball",
       "always_online": false
     }
   },

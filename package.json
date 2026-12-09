@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Slack channel reaper (rename + archive dead channels) and a plain index page of channels",
+  "description": "Slack channel mothballer (rename + archive dead channels) and a plain index page of channels",
   "scripts": {
-    "reap": "node reaper.mjs",
+    "mothball": "node mothball.mjs",
     "build:index": "node index/build.mjs",
     "refresh:index": "node index/build.mjs --refresh"
   },

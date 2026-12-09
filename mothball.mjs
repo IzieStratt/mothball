@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { notifyArchived, loadState, saveState } from './lifecycle.mjs';
-// channel-reaper: delete barely-used dead channels, rename+archive other dead channels.
-// Archive-only by default; --allow-delete deletes barely-used ones (admin.conversations.delete).
-// Usage: SLACK_TOKEN=xoxp-... node reaper.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--join] [--notify] [--months 18] [--team T...]
+// mothball: renames dead channels zzz-<name> and archives them. Barely-used ones are only deleted with --allow-delete (admin.conversations.delete).
+// Usage: SLACK_TOKEN=xoxp-... node mothball.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--join] [--notify] [--months 18] [--team T...]
 // Dry run unless --apply is given.
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };

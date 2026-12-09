@@ -129,7 +129,7 @@ test('name taken on the way back: still restored, told its still zzz-', async ()
   const f = fake({ failRename: true }); const st = gone();
   assert.equal(await restore(f.api, {}, st, { channel: 'C2', user: 'U1', log: quiet }), 'restore'); assert.match(f.did('chat.update')[0][1].text, /still called zzz-ripe/);
 });
-test('reaper notice: dms the creator with the button and records it', async () => {
+test('mothball notice: dms the creator with the button and records it', async () => {
   const f = fake(); const st = {};
   assert.equal(await notifyArchived(f.api, {}, st, { id: 'C5', name: 'old', zzz: 'zzz-old', creator: 'U4', months: 18 }), true);
   const sent = f.did('chat.postMessage')[0][1]; assert.ok(sent.text.includes('18 months') && sent.blocks.includes(RESTORE_ID)); assert.equal(st.archived.C5.creator, 'U4');

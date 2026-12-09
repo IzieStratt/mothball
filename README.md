@@ -5,19 +5,19 @@ keeps a big slack findable. a bot that archives dead channels, and a page that l
 ## USAGE
 three little things, all dry runs until you say `--apply`:
 
-- `node reaper.mjs --team T…` renames dead channels `zzz-<name>` and archives them (nothing gets deleted)
+- `node mothball.mjs --team T…` renames dead channels `zzz-<name>` and archives them (nothing gets deleted)
 - `node lifecycle.mjs --team T…` dms a channel's creator a month in with two buttons. keep it, or archive it (same `zzz-`). no answer in a week and it gets archived
 - `node index/build.mjs` rebuilds the page
 
 ```sh
-SLACK_TOKEN=xoxb-… node reaper.mjs --team T0123456            # look first
-SLACK_TOKEN=xoxb-… node reaper.mjs --team T0123456 --apply
+SLACK_TOKEN=xoxb-… node mothball.mjs --team T0123456            # look first
+SLACK_TOKEN=xoxb-… node mothball.mjs --team T0123456 --apply
 ```
 
 ## who made dis?
 https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit thread
 
-## reaper
+## mothball
 - **dead** = no real messages in 18 months (`--months N`). joins/leaves don't count
 - **barely used** (under 10 messages on under 3 days) gets archived like the rest. it only gets deleted with `--allow-delete`
 - skips `#general`, and anything newer than the window unless you pass `--include-new`
@@ -37,7 +37,7 @@ https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit 
 deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin's user token (`admin.conversations:write`). the bot token still does the reading. `--team` is needed for org-level tokens on enterprise grid.
 
 ## creator check-in
-`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats the reaper's job) and dms the creator two buttons: `:yesyes: keep it` and `:no-no: archive it`.
+`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats mothball's job) and dms the creator two buttons: `:yesyes: keep it` and `:no-no: archive it`.
 
 - keep leaves it alone. archive renames it `zzz-<name>` and archives it right away. no click for 7 days (`--grace N`) does the same
 - only the creator can press them. if the rename fails it leaves the channel alone
