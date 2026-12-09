@@ -1,19 +1,91 @@
 [
  {
-  "title": "YSWS programs",
-  "note": "Most people start with a YSWS (You Ship, We Ship) program. Find one, build something, and stay in its channels.",
+  "title": "Finding a YSWS",
+  "note": "Most people start with a YSWS (You Ship, We Ship): you build something, Hack Club ships you something. Start with these to find one.",
   "channels": [
    {
+    "name": "ysws",
+    "desc": "Ideas, questions and discussion about YSWSes.",
+    "id": "C0710J7F4U9",
+    "members": 20111
+   },
+   {
+    "name": "ysws-finder",
+    "desc": "Find a YSWS to join.",
+    "id": "C07MGRE9Y8P",
+    "members": 922
+   },
+   {
+    "name": "ysws-bulletin",
+    "desc": "The official digest of what's running.",
+    "id": "C0AP9N96LTX",
+    "members": 991
+   },
+   {
+    "name": "ask-the-ysws-orgs",
+    "desc": "Ask the people who run YSWSes. Keep program-specific questions in the program's own channel.",
+    "id": "C0A4GF56ZRD",
+    "members": 498
+   }
+  ]
+ },
+ {
+  "title": "Program channels",
+  "note": "Where people actually stick around. Only running programs are listed; ended ones are left out.",
+  "channels": [
+   {
+    "name": "treasure-hunt-ysws",
+    "desc": "A treasure hunt.",
+    "id": "C0APFPMDETD",
+    "members": 451
+   },
+   {
+    "name": "birthday-cards-ysws",
+    "desc": "Log an hour on a birthday-themed project, get a birthday card.",
+    "id": "C099VPF7V3P",
+    "members": 275
+   },
+   {
+    "name": "live-ysws",
+    "desc": "Every hour you build adds 20 minutes to a live stream.",
+    "id": "C0BU006CTS6",
+    "members": 283
+   },
+   {
+    "name": "ysws-cloudfall",
+    "desc": "Build an open-source version of a subscription.",
+    "id": "C0BMV3W7Y05",
+    "members": 205
+   },
+   {
+    "name": "cascade-ysws",
+    "desc": "CSS animation.",
+    "id": "C07QA8HD48N",
+    "members": 190
+   },
+   {
+    "name": "arcadai-ysws",
+    "desc": "A beginner YSWS for game dev.",
+    "id": "C0B72VAHXHB",
+    "members": 165
+   },
+   {
     "name": "hackbotics-ysws",
-    "desc": "Hackbotics. Welcome channel for the robotics program.",
+    "desc": "Code, CAD or build for a VEX V5 robot; get registration, a competition grant or parts.",
     "id": "C0AAQRFTMEJ",
     "members": 22
    },
    {
     "name": "loadout",
-    "desc": "A YSWS channel.",
+    "desc": "A draft YSWS across compute, systems, hardware, build and research.",
     "id": "C0C5XUDMRH9",
     "members": 110
+   },
+   {
+    "name": "ysws-combinator",
+    "desc": "Like Y Combinator, but for YSWSes.",
+    "id": "C08STP6LSMB",
+    "members": 199
    }
   ]
  },
