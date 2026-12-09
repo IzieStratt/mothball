@@ -17,12 +17,12 @@ const TOKEN = process.env.SLACK_TOKEN;
 if (!TOKEN) { console.error('SLACK_TOKEN required'); process.exit(1); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function api(method, params = {}) {
+async function api(method, params = {}, token = TOKEN) {
   for (;;) {
     const body = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
     const res = await fetch(`https://slack.com/api/${method}`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
     });
     if (res.status === 429) { await sleep((Number(res.headers.get('retry-after')) || 5) * 1000); continue; }
@@ -84,7 +84,7 @@ if (!APPLY) process.exit(0);
 for (const p of plan) {
   const { c } = p;
   if (p.action === 'delete') {
-    const j = await api('admin.conversations.delete', { channel_id: c.id });
+    const j = await api('admin.conversations.delete', { channel_id: c.id }, process.env.SLACK_ADMIN_TOKEN || TOKEN);
     console.log('deleted', c.name, j.ok ? 'ok' : j.error);
   } else if (p.action === 'archive') {
     const name = `zzz-${c.name}`.slice(0, 80);
