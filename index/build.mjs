@@ -27,5 +27,5 @@ const fmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0
 const body = sections.map((s, i) => `<h2>${i + 1}. ${esc(s.title)}</h2>\n<p>${esc(s.note)}</p>\n<ul>\n` +
   s.channels.map(c => `  <li><a href="${WS}/archives/${c.id}">#${esc(c.name)}</a> <span class="dim">(${fmt(c.members)})</span>: ${esc(c.desc)}</li>`).join('\n') + '\n</ul>').join('\n\n');
 const tpl = readFileSync(new URL('template.html', here), 'utf8');
-writeFileSync(new URL('index.html', here), tpl.replace('<!--SECTIONS-->', body));
+writeFileSync(new URL('index.html', here), tpl.replace('<!--SECTIONS-->', body).replace('<!--DATE-->', new Date().toISOString().slice(0, 10)));
 console.log('wrote index.html,', sections.reduce((a, s) => a + s.channels.length, 0), 'channels');

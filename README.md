@@ -3,7 +3,10 @@ Dry-run by default. `SLACK_TOKEN=<token> node reaper.mjs --team T... [--apply]`
 
 - No real messages in 18 months (`--months N`) => rename to `zzz-<name>` and archive.
 - Barely used (<10 msgs and <3 active days) => renamed `zzz-<name>` and archived. Deleted only with `--allow-delete`.
-- Flags: `--only <prefix>`, `--include-new`, `--apply`.
+- Flags: `--apply`, `--only <prefix>`, `--include-new`, `--months N`, `--join`, `--allow-delete`.
+- The bot can only read channels it is a member of. Dry runs don't join anything (those channels show as skipped); pass `--join` to let a dry run join and read them. `--apply` always joins, and leaves again if a channel turns out to be active.
+- If a rename fails, that channel is skipped rather than archived under its old name.
+- Tested live in a sandbox workspace: rename to `zzz-<name>` + archive works; deletion (`--allow-delete`) is untested.
 - Token scopes: channels:read, channels:history, channels:manage (+ admin.conversations:write for delete). App manifest: `manifest.json`.
 
 # index/ — The Singular Index of Slack

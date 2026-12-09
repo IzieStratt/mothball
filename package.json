@@ -1,0 +1,14 @@
+{
+  "name": "i-ate-the-records",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Slack channel reaper (rename + archive dead channels) and a plain index page of channels",
+  "scripts": {
+    "reap": "node reaper.mjs",
+    "build:index": "node index/build.mjs",
+    "refresh:index": "node index/build.mjs --refresh"
+  },
+  "engines": { "node": ">=20" }
+}

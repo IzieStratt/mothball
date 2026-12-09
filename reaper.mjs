@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // channel-reaper: delete barely-used dead channels, rename+archive other dead channels.
 // Archive-only by default; --allow-delete deletes barely-used ones (admin.conversations.delete).
-// Usage: SLACK_TOKEN=xoxp-... node reaper.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--months 18] [--team T...]
+// Usage: SLACK_TOKEN=xoxp-... node reaper.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--join] [--months 18] [--team T...]
 // Dry run unless --apply is given.
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
@@ -9,6 +9,7 @@ const APPLY = args.includes('--apply');
 const MONTHS = Number(flag('--months', 18));
 const TEAM = flag('--team', undefined);
 const ONLY = flag('--only', '');
+const JOIN = args.includes('--join'); // bots can only read channels they're in; joining is a visible side effect, so it's opt-in (always on with --apply)
 const ALLOW_DELETE = args.includes('--allow-delete'); // default: archive everything dead, never delete
 const MIN_MESSAGES = 10; // fewer than this ...
 const MIN_DAYS = 3; // ... and fewer than this many active days => "barely used"
@@ -66,13 +67,13 @@ for (const c of channels) {
   if (c.is_general || (ONLY && !c.name.startsWith(ONLY))) continue;
   if (c.created > cutoff && !args.includes('--include-new')) { plan.push({ c, action: 'keep', why: 'created within window' }); continue; }
   let s = await stats(c.id), joined = false;
-  if (s.error === 'not_in_channel') {
+  if (s.error === 'not_in_channel' && (JOIN || APPLY)) {
     const jn = await api('conversations.join', { channel: c.id, team_id: TEAM });
     if (jn.ok) { joined = true; s = await stats(c.id); }
   }
   // leave again unless we're about to archive it anyway
-  p_leave: if (joined && (s.error || s.latest > cutoff)) await api('conversations.leave', { channel: c.id, team_id: TEAM });
-  if (s.error) { plan.push({ c, action: 'skip', why: s.error }); continue; }
+  if (joined && (s.error || s.latest > cutoff)) await api('conversations.leave', { channel: c.id, team_id: TEAM });
+  if (s.error) { plan.push({ c, action: 'skip', why: s.error === 'not_in_channel' ? 'bot is not a member (use --join to let it read)' : s.error }); continue; }
   if (s.latest > cutoff) { plan.push({ c, action: 'keep', why: 'active', s }); continue; }
   const barely = s.count < MIN_MESSAGES && s.days < MIN_DAYS;
   plan.push({ c, action: barely && ALLOW_DELETE ? 'delete' : 'archive', barely, why: `${s.count} msgs/${s.days} days, last ${s.latest ? new Date(s.latest * 1000).toISOString().slice(0, 10) : 'never'}`, s });
@@ -86,10 +87,11 @@ for (const p of plan) {
     const j = await api('admin.conversations.delete', { channel_id: c.id });
     console.log('deleted', c.name, j.ok ? 'ok' : j.error);
   } else if (p.action === 'archive') {
-    const year = p.s.latest ? new Date(p.s.latest * 1000).getUTCFullYear() : new Date(c.created * 1000).getUTCFullYear();
     const name = `zzz-${c.name}`.slice(0, 80);
     const r = await api('conversations.rename', { channel: c.id, name, team_id: TEAM });
+    // a failed rename (name taken, etc.) must not leave a half-done channel: skip archiving it
+    if (!r.ok) { console.log('skipped ', c.name, 'rename failed:', r.error); continue; }
     const a = await api('conversations.archive', { channel: c.id, team_id: TEAM });
-    console.log('archived', c.name, '->', name, r.ok ? 'renamed' : 'rename:' + r.error, a.ok ? 'archived' : 'archive:' + a.error);
+    console.log('archived', c.name, '->', name, a.ok ? 'ok' : 'archive failed: ' + a.error);
   }
 }

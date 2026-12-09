@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Singular Index of Slack</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='14' font-family='monospace' font-weight='700'%3E%23%3C/text%3E%3C/svg%3E">
+<meta property="og:title" content="The Singular Index of Slack">
+<meta property="og:description" content="Channels grouped by how people actually use Slack. Nobody needs permission to make a channel.">
+<meta name="twitter:card" content="summary">
 <meta name="description" content="A directory of Hack Club Slack channels, organized by how people actually use them. Nobody needs permission to make a channel.">
 <style>
   :root { color-scheme: light dark; --bg: #fff; --fg: #111; --dim: #555; --link: #0645ad; --line: #ccc; }
@@ -21,11 +25,14 @@
   li { margin: .35rem 0; }
   input { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; margin: .25rem 0 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
   .hidden { display: none; }
+  li a { font-weight: 600; }
+  footer { margin: 3rem 0 2rem; }
 </style>
 </head>
 <body>
 
 <h1>The Singular Index of Slack</h1>
+<p class="dim small">Rebuilt 2026-12-09. Links open in Slack, so you need to be signed in.</p>
 <p>Hack Club has around 36,000 channels. Most people never see most of them, and that is fine. This page lists the ones people tend to end up in, grouped by how they get there.</p>
 
 <p><label for="f">Filter</label></p>
@@ -69,6 +76,10 @@
 <p>A channel does not get listed because it is new, because it is official, or because someone asked nicely. Nothing here is a gate. You can make a channel any time.</p>
 <p>The list is updated by hand. When a channel goes dead, it is renamed with a <code>zzz-</code> prefix and archived. It is not deleted, because deleting breaks old links and loses the history.</p>
 <p class="dim small">Numbers in brackets are member counts. They are a rough stand-in for where people are, not a measure of where they talk, and the list is rebuilt from Slack by <code>build.mjs --refresh</code>, which drops channels that were archived or renamed.</p>
+
+<footer class="dim small">
+<p>Source and the channel reaper: <a href="https://github.com/IzieStratt/i-ate-the-records">IzieStratt/i-ate-the-records</a>. Missing a channel? Open an issue. If a link is stale, <code>hackclub.slack.com/app_redirect?channel=NAME</code> also works while signed in.</p>
+</footer>
 
 <script>
   (function () {
