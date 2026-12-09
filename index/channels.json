@@ -1,0 +1,92 @@
+[
+ {
+  "title": "YSWS programs",
+  "note": "Most people start with a YSWS (You Ship, We Ship) program. Find one, build something, and stay in its channels.",
+  "channels": [
+   {
+    "name": "hackbotics-ysws",
+    "desc": "Hackbotics. Welcome channel for the robotics program.",
+    "id": "C0AAQRFTMEJ",
+    "members": 22
+   },
+   {
+    "name": "loadout",
+    "desc": "A YSWS channel.",
+    "id": "C0C5XUDMRH9",
+    "members": 110
+   }
+  ]
+ },
+ {
+  "title": "Personal and community channels",
+  "note": "People drift from a program into a few personal channels and the communities around shared interests. Find these through program channels, through people you know, or with the filter.",
+  "channels": [
+   {
+    "name": "stelles-cozy-planet",
+    "desc": "A personal channel. Read the description before posting.",
+    "id": "C0AL1T3CZ2S",
+    "members": 447
+   },
+   {
+    "name": "mitochondria-is-the-powerhouse-of-the-vercell",
+    "desc": "A community channel, mostly about other channels.",
+    "id": "C0BT7DDU420",
+    "members": 484
+   },
+   {
+    "name": "confessions",
+    "desc": "Anonymous confessions.",
+    "id": "CNMU9L92Q",
+    "members": 4521
+   },
+   {
+    "name": "map-of-the-slack",
+    "desc": "Maps of the channels.",
+    "id": "C056TUPSR34",
+    "members": 132
+   }
+  ]
+ },
+ {
+  "title": "Global and meta",
+  "note": "A few channels that cover the whole workspace.",
+  "channels": [
+   {
+    "name": "welcome-to-hack-club",
+    "desc": "Where new people land.",
+    "id": "C0A9PMV58R5",
+    "members": 94018
+   },
+   {
+    "name": "slack-guide",
+    "desc": "How Slack works here.",
+    "id": "C0B73A5V2UD",
+    "members": 64176
+   },
+   {
+    "name": "help",
+    "desc": "Ask a question.",
+    "id": "C07TM4C0AQ5",
+    "members": 83201
+   },
+   {
+    "name": "--help",
+    "desc": "Points you to where to ask a question.",
+    "id": "C07TPQ3TUAX",
+    "members": 243
+   },
+   {
+    "name": "new-channels",
+    "desc": "Announcements of new channels.",
+    "id": "C07MFES9A5D",
+    "members": 418
+   },
+   {
+    "name": "meta",
+    "desc": "Workspace-wide discussion.",
+    "id": "C0188CY57PZ",
+    "members": 2518
+   }
+  ]
+ }
+]

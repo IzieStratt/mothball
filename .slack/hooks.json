@@ -1,0 +1,1 @@
+{ "hooks": { "get-manifest": "sh ./get-manifest.sh" } }

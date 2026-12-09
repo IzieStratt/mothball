@@ -1,0 +1,5 @@
+.slack/apps.json
+.slack/cache/
+.slack/*.log
+node_modules/
+.env

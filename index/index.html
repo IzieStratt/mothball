@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Singular Index of Slack</title>
+<meta name="description" content="A directory of Hack Club Slack channels, organized by how people actually use them. Nobody needs permission to make a channel.">
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --dim: #555; --link: #0645ad; --line: #ccc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111; --fg: #ddd; --dim: #999; --link: #8ab4f8; --line: #333; }
+  }
+  body { max-width: 40em; margin: 0 auto; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  h1 { font-size: 1.6rem; margin: .5rem 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; border-bottom: 1px solid var(--line); padding-bottom: .2rem; }
+  p { margin: .5rem 0; }
+  .dim { color: var(--dim); }
+  .small { font-size: .9rem; }
+  a { color: var(--link); overflow-wrap: anywhere; }
+  ul { padding-left: 1.25rem; margin: .25rem 0; }
+  li { margin: .35rem 0; }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; margin: .25rem 0 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>The Singular Index of Slack</h1>
+<p>Hack Club has around 36,000 channels. Most people never see most of them, and that is fine. This page lists the ones people tend to end up in, grouped by how they get there.</p>
+
+<p><label for="f">Filter</label></p>
+<input id="f" type="search" placeholder="a word, like hardware or games" autocomplete="off">
+
+<main id="list">
+
+<h2>1. YSWS programs</h2>
+<p>Most people start with a YSWS (You Ship, We Ship) program. Find one, build something, and stay in its channels.</p>
+<ul>
+  <li><a href="https://hackclub.slack.com/archives/C0AAQRFTMEJ">#hackbotics-ysws</a> <span class="dim">(22)</span>: Hackbotics. Welcome channel for the robotics program.</li>
+  <li><a href="https://hackclub.slack.com/archives/C0C5XUDMRH9">#loadout</a> <span class="dim">(110)</span>: A YSWS channel.</li>
+</ul>
+
+<h2>2. Personal and community channels</h2>
+<p>People drift from a program into a few personal channels and the communities around shared interests. Find these through program channels, through people you know, or with the filter.</p>
+<ul>
+  <li><a href="https://hackclub.slack.com/archives/C0AL1T3CZ2S">#stelles-cozy-planet</a> <span class="dim">(447)</span>: A personal channel. Read the description before posting.</li>
+  <li><a href="https://hackclub.slack.com/archives/C0BT7DDU420">#mitochondria-is-the-powerhouse-of-the-vercell</a> <span class="dim">(484)</span>: A community channel, mostly about other channels.</li>
+  <li><a href="https://hackclub.slack.com/archives/CNMU9L92Q">#confessions</a> <span class="dim">(4.5k)</span>: Anonymous confessions.</li>
+  <li><a href="https://hackclub.slack.com/archives/C056TUPSR34">#map-of-the-slack</a> <span class="dim">(132)</span>: Maps of the channels.</li>
+</ul>
+
+<h2>3. Global and meta</h2>
+<p>A few channels that cover the whole workspace.</p>
+<ul>
+  <li><a href="https://hackclub.slack.com/archives/C0A9PMV58R5">#welcome-to-hack-club</a> <span class="dim">(94k)</span>: Where new people land.</li>
+  <li><a href="https://hackclub.slack.com/archives/C0B73A5V2UD">#slack-guide</a> <span class="dim">(64k)</span>: How Slack works here.</li>
+  <li><a href="https://hackclub.slack.com/archives/C07TM4C0AQ5">#help</a> <span class="dim">(83k)</span>: Ask a question.</li>
+  <li><a href="https://hackclub.slack.com/archives/C07TPQ3TUAX">#--help</a> <span class="dim">(243)</span>: Points you to where to ask a question.</li>
+  <li><a href="https://hackclub.slack.com/archives/C07MFES9A5D">#new-channels</a> <span class="dim">(418)</span>: Announcements of new channels.</li>
+  <li><a href="https://hackclub.slack.com/archives/C0188CY57PZ">#meta</a> <span class="dim">(2.5k)</span>: Workspace-wide discussion.</li>
+</ul>
+
+</main>
+
+<hr>
+
+<h2>How the list is chosen</h2>
+<p>A channel gets listed if it is a YSWS program's main channel, or if a lot of people use it and it is not a copy of something already here. Personal channels get listed only when someone asks.</p>
+<p>A channel does not get listed because it is new, because it is official, or because someone asked nicely. Nothing here is a gate. You can make a channel any time.</p>
+<p>The list is updated by hand. When a channel goes dead, it is renamed with a <code>zzz-</code> prefix and archived. It is not deleted, because deleting breaks old links and loses the history.</p>
+<p class="dim small">Numbers in brackets are member counts. They are a rough stand-in for where people are, not a measure of where they talk, and the list is rebuilt from Slack by <code>build.mjs --refresh</code>, which drops channels that were archived or renamed.</p>
+
+<script>
+  (function () {
+    var box = document.getElementById('f');
+    var items = document.querySelectorAll('#list li');
+    box.addEventListener('input', function () {
+      var q = box.value.trim().toLowerCase();
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle('hidden', items[i].textContent.toLowerCase().indexOf(q) === -1);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

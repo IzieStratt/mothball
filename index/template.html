@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Singular Index of Slack</title>
+<meta name="description" content="A directory of Hack Club Slack channels, organized by how people actually use them. Nobody needs permission to make a channel.">
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --dim: #555; --link: #0645ad; --line: #ccc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111; --fg: #ddd; --dim: #999; --link: #8ab4f8; --line: #333; }
+  }
+  body { max-width: 40em; margin: 0 auto; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  h1 { font-size: 1.6rem; margin: .5rem 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; border-bottom: 1px solid var(--line); padding-bottom: .2rem; }
+  p { margin: .5rem 0; }
+  .dim { color: var(--dim); }
+  .small { font-size: .9rem; }
+  a { color: var(--link); overflow-wrap: anywhere; }
+  ul { padding-left: 1.25rem; margin: .25rem 0; }
+  li { margin: .35rem 0; }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; margin: .25rem 0 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>The Singular Index of Slack</h1>
+<p>Hack Club has around 36,000 channels. Most people never see most of them, and that is fine. This page lists the ones people tend to end up in, grouped by how they get there.</p>
+
+<p><label for="f">Filter</label></p>
+<input id="f" type="search" placeholder="a word, like hardware or games" autocomplete="off">
+
+<main id="list">
+
+<!--SECTIONS-->
+
+</main>
+
+<hr>
+
+<h2>How the list is chosen</h2>
+<p>A channel gets listed if it is a YSWS program's main channel, or if a lot of people use it and it is not a copy of something already here. Personal channels get listed only when someone asks.</p>
+<p>A channel does not get listed because it is new, because it is official, or because someone asked nicely. Nothing here is a gate. You can make a channel any time.</p>
+<p>The list is updated by hand. When a channel goes dead, it is renamed with a <code>zzz-</code> prefix and archived. It is not deleted, because deleting breaks old links and loses the history.</p>
+<p class="dim small">Numbers in brackets are member counts. They are a rough stand-in for where people are, not a measure of where they talk, and the list is rebuilt from Slack by <code>build.mjs --refresh</code>, which drops channels that were archived or renamed.</p>
+
+<script>
+  (function () {
+    var box = document.getElementById('f');
+    var items = document.querySelectorAll('#list li');
+    box.addEventListener('input', function () {
+      var q = box.value.trim().toLowerCase();
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle('hidden', items[i].textContent.toLowerCase().indexOf(q) === -1);
+      }
+    });
+  })();
+</script>
+</body>
+</html>
