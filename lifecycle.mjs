@@ -2,16 +2,19 @@
 // "Do you still want this channel?" For channels about a month old, DM the creator. ✅ keeps it;
 // ❌ or no answer after the grace period renames it zzz-<name> and archives it (nothing is deleted).
 // Stateless server-side: the answer is the creator's reaction on the DM, read on the next run.
-//   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply] [--days 30] [--grace 7] [--keep-active 20]
+//   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply] [--days 30] [--grace 7] [--keep-active 20] [--yes-emoji yesyes] [--no-emoji no-no]
 // Dry run unless --apply. State lives in lifecycle-state.json (--state to change).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const DAY = 86400;
-export const KEEP = 'white_check_mark', DROP = 'x';
+// the DM asks for these (workspace custom emoji); the standard ones are accepted too, so it works anywhere
+export const KEEP = 'yesyes', DROP = 'no-no';
+const KEEP_ALSO = ['white_check_mark', '+1', 'heavy_check_mark'], DROP_ALSO = ['x', '-1', 'negative_squared_cross_mark'];
 
 export async function lifecycle(api, o, state, now = Date.now() / 1000, log = console.log) {
-  const { days = 30, grace = 7, keepActive = 20, apply = false, team } = o;
+  const { days = 30, grace = 7, keepActive = 20, apply = false, team, yes = KEEP, no = DROP } = o;
+  const yesSet = new Set([yes, KEEP, ...KEEP_ALSO]), noSet = new Set([no, DROP, ...DROP_ALSO]);
   const t = team ? { team_id: team } : {};
   state.prompted ??= {}; state.done ??= {};
   const out = { prompted: [], kept: [], archived: [], skipped: [] };
@@ -20,7 +23,7 @@ export async function lifecycle(api, o, state, now = Date.now() / 1000, log = co
   for (const [id, p] of Object.entries(state.prompted)) {
     const r = await api('reactions.get', { channel: p.dm, timestamp: p.ts, full: 'true' });
     const mine = (r.message?.reactions || []).filter((x) => x.users?.includes(p.creator)).map((x) => x.name);
-    const said = mine.includes(KEEP) ? 'keep' : mine.includes(DROP) ? 'drop' : null;
+    const said = mine.some((n) => noSet.has(n)) ? 'drop' : mine.some((n) => yesSet.has(n)) ? 'keep' : null; // a no beats a yes if someone does both
     const expired = now - p.promptedAt >= grace * DAY;
     if (said !== 'drop' && !(expired && !said)) { if (said === 'keep') { state.done[id] = { name: p.name, result: 'kept', at: now }; delete state.prompted[id]; out.kept.push(p.name); log('keep   #' + p.name + ' (creator said yes)'); } continue; }
     if (said !== 'drop' && keepActive > 0) { // silent creator, but the channel is clearly alive: leave it
@@ -54,7 +57,7 @@ export async function lifecycle(api, o, state, now = Date.now() / 1000, log = co
         const dm = await api('conversations.open', { users: c.creator, ...t });
         if (!dm.ok) { log('  cannot DM creator: ' + dm.error); out.skipped.push(c.name); continue; }
         const msg = await api('chat.postMessage', { channel: dm.channel.id, text:
-          `Hi! <#${c.id}> is about a month old. Do you still want it?\n• React :${KEEP}: to keep it\n• React :${DROP}: or ignore this to let it be archived in ${grace} days (it gets renamed zzz-${c.name}; nothing is deleted)` });
+          `Hi! <#${c.id}> is about a month old. Do you still want it?\n• React :${yes}: to keep it\n• React :${no}: or ignore this to let it be archived in ${grace} days (it gets renamed zzz-${c.name}; nothing is deleted)` });
         if (!msg.ok) { log('  DM failed: ' + msg.error); out.skipped.push(c.name); continue; }
         state.prompted[c.id] = { name: c.name, creator: c.creator, dm: dm.channel.id, ts: msg.ts, promptedAt: now };
       }
@@ -76,7 +79,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   const apply = a.includes('--apply');
   console.log(apply ? 'APPLY' : 'DRY RUN');
-  const r = await lifecycle(api, { apply, team: flag('--team'), days: +flag('--days', 30), grace: +flag('--grace', 7), keepActive: +flag('--keep-active', 20) }, state);
+  const r = await lifecycle(api, { apply, team: flag('--team'), days: +flag('--days', 30), grace: +flag('--grace', 7), keepActive: +flag('--keep-active', 20), yes: flag('--yes-emoji', KEEP), no: flag('--no-emoji', DROP) }, state);
   if (apply) writeFileSync(file, JSON.stringify(state, null, 1));
   console.log(`prompted ${r.prompted.length}, kept ${r.kept.length}, archived ${r.archived.length}, skipped ${r.skipped.length}`);
 }

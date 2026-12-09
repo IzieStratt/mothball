@@ -6,7 +6,7 @@ keeps a big slack findable. a bot that archives dead channels, and a page that l
 three little things, all dry runs until you say `--apply`:
 
 - `node reaper.mjs --team T…` renames dead channels `zzz-<name>` and archives them (nothing gets deleted)
-- `node lifecycle.mjs --team T…` dms a channel's creator a month in. react ✅ to keep it, ❌ or silence and it gets the same `zzz-` + archive
+- `node lifecycle.mjs --team T…` dms a channel's creator a month in. react :yesyes: to keep it, :no-no: or silence and it gets the same `zzz-` + archive
 - `node index/build.mjs` rebuilds the page
 
 ```sh
@@ -38,7 +38,7 @@ deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an or
 ## creator check-in
 `lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, that's the reaper's job) and dms the creator. no server needed: it reads their reaction on the dm next run, so just run it daily.
 
-- ✅ keeps it. ❌, or no answer for 7 days (`--grace N`), archives it
+- `:yesyes:` keeps it. `:no-no:`, or no answer for 7 days (`--grace N`), archives it. plain ✅ and ❌ work too, and `--yes-emoji` / `--no-emoji` swap the pair. if someone adds both, the no wins
 - if they never answer but the channel had 20+ real messages in 14 days it stays (`--keep-active 0` turns that off)
 - state lives in `lifecycle-state.json`
 - needs `im:write`, `im:history`, `reactions:read` (they're in `manifest.json`, reinstall the app to pick them up)

@@ -57,6 +57,24 @@ test('no answer but the channel is busy: kept (keep-active)', async () => {
   const r = await lifecycle(f.api, { apply: true, keepActive: 20 }, st, NOW, quiet);
   assert.deepEqual(r.kept, ['ripe']); assert.equal(f.did('conversations.archive').length, 0); assert.equal(st.done.C2.result, 'kept-active');
 });
+test('standard ✅ and ❌ are accepted too', async () => {
+  for (const [name, expect] of [['white_check_mark', 'kept'], ['x', 'archived']]) {
+    const f = fake({ reactions: { D1: [{ name, users: ['U1'] }] } });
+    const st = { prompted: { C2: { name: 'ripe', creator: 'U1', dm: 'D1', ts: '1', promptedAt: NOW - DAY } } };
+    const r = await lifecycle(f.api, { apply: true }, st, NOW, quiet);
+    assert.equal(r[expect === 'kept' ? 'kept' : 'archived'].length, 1, name);
+  }
+});
+test('the DM asks for :yesyes: and :no-no:', async () => {
+  const f = fake({ channels: [ch('C2', 'ripe', 31)] });
+  await lifecycle(f.api, { apply: true }, {}, NOW, quiet);
+  const text = f.did('chat.postMessage')[0][1].text; assert.ok(text.includes(':yesyes:') && text.includes(':no-no:'));
+});
+test('a no beats a yes if both are there', async () => {
+  const f = fake({ reactions: { D1: [{ name: KEEP, users: ['U1'] }, { name: DROP, users: ['U1'] }] } });
+  const st = { prompted: { C2: { name: 'ripe', creator: 'U1', dm: 'D1', ts: '1', promptedAt: NOW - DAY } } };
+  const r = await lifecycle(f.api, { apply: true }, st, NOW, quiet); assert.deepEqual(r.archived, ['ripe']);
+});
 test("someone else's ❌ does not count", async () => {
   const f = fake({ reactions: { D1: [{ name: DROP, users: ['U9'] }] } });
   const st = { prompted: { C2: { name: 'ripe', creator: 'U1', dm: 'D1', ts: '1', promptedAt: NOW - DAY } } };
