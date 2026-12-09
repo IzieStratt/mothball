@@ -30,19 +30,24 @@
   #status { min-height: 1.5em; }
   kbd { font: .8em ui-monospace, monospace; border: 1px solid var(--line); padding: 0 .3em; border-radius: 3px; }
   footer { margin: 3rem 0 2rem; }
+  #scope button { font: inherit; font-size: .9rem; padding: .15rem .6rem; margin-left: .25rem; background: none; color: var(--fg); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+  #scope button[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 </style>
 </head>
 <body>
 
 <h1>The Singular Index of Slack</h1>
-<p class="dim small">rebuilt <!--DATE-->. links open in slack so you gotta be signed in</p>
-<p>hack club has about 36,000 channels. nobody sees most of them and thats fine. this is where people usually end up, and the search covers the rest.</p>
+<p class="dim small">links open in slack, you need to be signed in</p>
+<p>hack club has about 36,000 channels. these are the ones people actually use.</p>
 
 <form role="search" onsubmit="return false">
   <label for="f">search</label>
   <input id="f" type="search" placeholder="a program, a topic, a channel name" autocomplete="off" spellcheck="false" autofocus>
 </form>
-<p id="status" class="dim small" aria-live="polite">press <kbd>/</kbd> to search, <kbd>enter</kbd> to open the first one</p>
+<p class="small" id="scope" role="group" aria-label="what to search"><span class="dim">search in:</span>
+  <button type="button" data-s="page" aria-pressed="false">this page</button>
+  <button type="button" data-s="all" aria-pressed="true">every channel</button></p>
+<p id="status" class="dim small" aria-live="polite"></p>
 
 <main id="list">
 <!--SECTIONS-->
@@ -52,13 +57,10 @@
 
 <hr>
 
-<h2>how this list works</h2>
-<p>most people find a ysws, hang out in its channel, and wander into personal channels later. so the programs are the main part, and i dont pick them. theyre read from the hack club events api (<code>hackclub.com/api/v1/events</code>), the same place hackclub.com/programs gets them, so when a program ends it just disappears. the weekly numbers come from public channel history (<code>activity.mjs</code>). for the real analytics use <a href="https://nemo.hackclub.com/channels">nemo</a> (sign in), its in every channel anyway.</p>
-<p>the other sections are written by hand and kept short. nothing here is a gate, make a channel whenever you want. search covers every public channel with 10+ members once youre signed in with hack club (the full list is behind hca login, the rest of the page isnt).</p>
-<p>dead channels get renamed <code>zzz-</code> and archived instead of deleted, so old links still work.</p>
+<p class="dim small">programs come from the hack club events api, so ended ones drop off. weekly counts are human messages in public channels. dead channels get renamed <code>zzz-</code> and archived, not deleted. for real analytics there's <a href="https://nemo.hackclub.com/channels">nemo</a>.</p>
 
 <footer class="dim small">
-<p><!--COUNT--> programs running or coming up when this was built, the page refreshes them when it loads. source and the channel archiver: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. links use <code>hackclub.slack.com/app_redirect?channel=NAME</code> so no ids, you just have to be signed in. <a href="auth/logout">sign out</a></p>
+<p><a href="https://github.com/IzieStratt/ate-the-records">source</a> &middot; searching every channel needs a hack club login &middot; <a href="auth/logout">sign out</a></p>
 </footer>
 
 <script>
@@ -116,6 +118,10 @@ function highlighter(toks) {
 }
 // the full channel list is only handed to someone signed in with hack club auth (401 otherwise)
 let ALL = null, loading = false, LOCKED = false;
+let SCOPE = localStorage.getItem('atr_scope') === 'page' ? 'page' : 'all';
+function paintScope() { document.querySelectorAll('#scope button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === SCOPE)); }
+document.querySelector('#scope').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; SCOPE = b.dataset.s; localStorage.setItem('atr_scope', SCOPE); paintScope(); run(); box.focus(); });
+paintScope();
 function loadAll() {
   if (ALL || loading || LOCKED) return; loading = true;
   fetch('all-channels.json').then((r) => { if (r.status === 401) LOCKED = true; if (!r.ok) throw 0; return r.json(); })
@@ -128,25 +134,25 @@ function run() {
   const toks = norm(raw).replace(/#/g, '').split(/\s+/).filter(Boolean);
   if (!toks.length) { // browse view
     list.innerHTML = SECTIONS.map(renderSection).join('\n\n'); more.innerHTML = '';
-    status.innerHTML = 'press <kbd>/</kbd> to search, <kbd>enter</kbd> to open the first one'; return;
+    status.innerHTML = '<kbd>/</kbd> to search, <kbd>enter</kbd> opens the first one'; return;
   }
-  loadAll();
+  if (SCOPE === 'all') loadAll();
   const hl = highlighter(toks);
   const hits = SECTIONS.flatMap((s) => s.items).map((it) => [scoreItem(it, toks), it]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || (b[1].act ?? ACT[b[1].n] ?? 0) - (a[1].act ?? ACT[a[1].n] ?? 0));
   const seen = new Set(); for (let i = 0; i < hits.length; i++) { const n = hits[i][1].n; if (n && seen.has(n)) hits.splice(i--, 1); else if (n) seen.add(n); } // one row per channel
-  list.innerHTML = hits.length ? `<h2>matches</h2><ul>${hits.map(([, it]) => renderItem({ ...it, tag: it.tag }, hl)).join('\n')}</ul>` : '';
+  list.innerHTML = hits.length ? `<h2>on this page</h2><ul>${hits.map(([, it]) => renderItem({ ...it, tag: it.tag }, hl)).join('\n')}</ul>` : '';
   const shown = new Set(hits.map(([, it]) => it.n));
   let other = [];
-  if (ALL) {
+  if (SCOPE === 'all' && ALL) {
     other = ALL.filter(([n]) => !shown.has(n)).map(([n, m]) => {
       const nn = norm(n); let s = 0;
       for (const t of toks) { const w = words(n); const ts = nn === t ? 100 : nn.startsWith(t) ? 80 : w.some((x) => x.startsWith(t)) ? 60 : nn.includes(t) ? 40 : 0; if (!ts) { s = 0; break; } s += ts; }
       return [s, n, m];
     }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || b[2] - a[2]);
   }
-  more.innerHTML = ALL && other.length ? `<h2>other public channels</h2><ul>${other.slice(0, 30).map(([, n, m]) => renderItem({ n, members: m }, hl)).join('\n')}</ul>${other.length > 30 ? `<p class="dim small">${other.length - 30} more, add a word to narrow it.</p>` : ''}` : '';
-  status.innerHTML = `${hits.length} on this page` + (ALL ? `, ${other.length} other public channels` : LOCKED ? '. <a href="auth/login">sign in with hack club</a> to search every public channel' : ', looking through every channel…');
-  if (!hits.length && (ALL ? !other.length : LOCKED)) list.innerHTML = '<p>nothing for that. make the channel, thats kinda the whole point.</p>';
+  more.innerHTML = SCOPE === 'all' && ALL && other.length ? `<h2>elsewhere</h2><ul>${other.slice(0, 30).map(([, n, m]) => renderItem({ n, members: m }, hl)).join('\n')}</ul>${other.length > 30 ? `<p class="dim small">${other.length - 30} more, add a word.</p>` : ''}` : '';
+  status.innerHTML = `${hits.length} on this page` + (SCOPE === 'page' ? '' : ALL ? `, ${other.length} elsewhere` : LOCKED ? '. <a href="auth/login">sign in with hack club</a> to search every channel' : ', checking the rest…');
+  if (!hits.length && (SCOPE === 'page' || (ALL ? !other.length : LOCKED))) list.innerHTML = '<p>nothing. make it.</p>';
 }
 box.addEventListener('input', run);
 box.addEventListener('keydown', (e) => {

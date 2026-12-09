@@ -14,5 +14,5 @@ export function renderItem(it, hl = esc) {
 }
 export const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n));
 export function renderSection(s, i) {
-  return `<section id="${esc(s.key)}"><h2>${i + 1}. ${esc(s.title)}</h2>\n<p>${esc(s.note)}</p>\n<ul>\n${s.items.map((it) => renderItem(it)).join('\n')}\n</ul></section>`;
+  return `<section id="${esc(s.key)}"><h2>${esc(s.title)}</h2>\n${s.note ? `<p>${esc(s.note)}</p>\n` : ''}<ul>\n${s.items.map((it) => renderItem(it)).join('\n')}\n</ul></section>`;
 }

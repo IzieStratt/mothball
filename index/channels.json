@@ -1,43 +1,43 @@
 [
  {
   "key": "finding",
-  "title": "finding a ysws",
-  "note": "most people start with a ysws (you ship, we ship): you build something and hack club ships you something. start here to find one.",
+  "title": "find a ysws",
+  "note": "",
   "items": [
    {
     "n": "ysws",
-    "d": "ideas, questions, general ysws chat"
+    "d": "ideas and questions"
    },
    {
     "n": "ysws-finder",
-    "d": "help finding a ysws"
+    "d": "find one"
    },
    {
     "n": "ysws-bulletin",
-    "d": "the official digest of whats running"
+    "d": "whats running"
    },
    {
     "n": "ask-the-ysws-orgs",
-    "d": "ask the people who run ysws stuff. program specific questions go in that programs channel"
+    "d": "ask the orgs"
    }
   ]
  },
  {
   "key": "community",
-  "title": "personal and community channels",
-  "note": "people drift from a program into a few personal channels and communities around stuff they like. you find these through program channels, through friends, or the search.",
+  "title": "personal and community",
+  "note": "",
   "items": [
    {
     "n": "stelles-cozy-planet",
-    "d": "a personal channel, read the description before posting"
+    "d": "personal channel"
    },
    {
     "n": "mitochondria-is-the-powerhouse-of-the-vercell",
-    "d": "a community channel, mostly about other channels"
+    "d": "community, mostly about other channels"
    },
    {
     "n": "confessions",
-    "d": "anonymous confessions"
+    "d": "anonymous"
    },
    {
     "n": "map-of-the-slack",
@@ -47,12 +47,12 @@
  },
  {
   "key": "global",
-  "title": "global and meta",
-  "note": "a few that cover the whole slack.",
+  "title": "global",
+  "note": "",
   "items": [
    {
     "n": "welcome-to-hack-club",
-    "d": "where new people land"
+    "d": "start here"
    },
    {
     "n": "slack-guide",
@@ -64,15 +64,15 @@
    },
    {
     "n": "--help",
-    "d": "tells you where to ask a question"
+    "d": "where to ask"
    },
    {
     "n": "new-channels",
-    "d": "announcements for new channels"
+    "d": "new channels"
    },
    {
     "n": "meta",
-    "d": "talk about the slack itself"
+    "d": "about the slack itself"
    }
   ]
  }
