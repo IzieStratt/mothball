@@ -1,163 +1,78 @@
 [
  {
+  "key": "finding",
   "title": "Finding a YSWS",
   "note": "Most people start with a YSWS (You Ship, We Ship): you build something, Hack Club ships you something. Start with these to find one.",
-  "channels": [
+  "items": [
    {
-    "name": "ysws",
-    "desc": "Ideas, questions and discussion about YSWSes.",
-    "id": "C0710J7F4U9",
-    "members": 20111
+    "n": "ysws",
+    "d": "Ideas, questions and discussion about YSWSes."
    },
    {
-    "name": "ysws-finder",
-    "desc": "Find a YSWS to join.",
-    "id": "C07MGRE9Y8P",
-    "members": 922
+    "n": "ysws-finder",
+    "d": "Find a YSWS to join."
    },
    {
-    "name": "ysws-bulletin",
-    "desc": "The official digest of what's running.",
-    "id": "C0AP9N96LTX",
-    "members": 991
+    "n": "ysws-bulletin",
+    "d": "The official digest of what's running."
    },
    {
-    "name": "ask-the-ysws-orgs",
-    "desc": "Ask the people who run YSWSes. Keep program-specific questions in the program's own channel.",
-    "id": "C0A4GF56ZRD",
-    "members": 498
+    "n": "ask-the-ysws-orgs",
+    "d": "Ask the people who run YSWSes. Keep program-specific questions in the program's own channel."
    }
   ]
  },
  {
-  "title": "Program channels",
-  "note": "Where people actually stick around. Only running programs are listed; ended ones are left out.",
-  "channels": [
-   {
-    "name": "treasure-hunt-ysws",
-    "desc": "A treasure hunt.",
-    "id": "C0APFPMDETD",
-    "members": 451
-   },
-   {
-    "name": "birthday-cards-ysws",
-    "desc": "Log an hour on a birthday-themed project, get a birthday card.",
-    "id": "C099VPF7V3P",
-    "members": 275
-   },
-   {
-    "name": "live-ysws",
-    "desc": "Every hour you build adds 20 minutes to a live stream.",
-    "id": "C0BU006CTS6",
-    "members": 283
-   },
-   {
-    "name": "ysws-cloudfall",
-    "desc": "Build an open-source version of a subscription.",
-    "id": "C0BMV3W7Y05",
-    "members": 205
-   },
-   {
-    "name": "cascade-ysws",
-    "desc": "Create CSS animations.",
-    "id": "C07QA8HD48N",
-    "members": 190
-   },
-   {
-    "name": "arcadai-ysws",
-    "desc": "A beginner YSWS for game dev.",
-    "id": "C0B72VAHXHB",
-    "members": 165
-   },
-   {
-    "name": "hackbotics-ysws",
-    "desc": "Code, CAD or build for a VEX V5 robot; get registration, a competition grant or parts.",
-    "id": "C0AAQRFTMEJ",
-    "members": 22
-   },
-   {
-    "name": "loadout",
-    "desc": "A draft YSWS across compute, systems, hardware, build and research.",
-    "id": "C0C5XUDMRH9",
-    "members": 110
-   },
-   {
-    "name": "ysws-combinator",
-    "desc": "Like Y Combinator, but for YSWSes.",
-    "id": "C08STP6LSMB",
-    "members": 199
-   }
-  ]
- },
- {
+  "key": "community",
   "title": "Personal and community channels",
   "note": "People drift from a program into a few personal channels and the communities around shared interests. Find these through program channels, through people you know, or with the filter.",
-  "channels": [
+  "items": [
    {
-    "name": "stelles-cozy-planet",
-    "desc": "A personal channel. Read the description before posting.",
-    "id": "C0AL1T3CZ2S",
-    "members": 447
+    "n": "stelles-cozy-planet",
+    "d": "A personal channel. Read the description before posting."
    },
    {
-    "name": "mitochondria-is-the-powerhouse-of-the-vercell",
-    "desc": "A community channel, mostly about other channels.",
-    "id": "C0BT7DDU420",
-    "members": 484
+    "n": "mitochondria-is-the-powerhouse-of-the-vercell",
+    "d": "A community channel, mostly about other channels."
    },
    {
-    "name": "confessions",
-    "desc": "Anonymous confessions.",
-    "id": "CNMU9L92Q",
-    "members": 4521
+    "n": "confessions",
+    "d": "Anonymous confessions."
    },
    {
-    "name": "map-of-the-slack",
-    "desc": "Maps of the channels.",
-    "id": "C056TUPSR34",
-    "members": 132
+    "n": "map-of-the-slack",
+    "d": "Maps of the channels."
    }
   ]
  },
  {
+  "key": "global",
   "title": "Global and meta",
   "note": "A few channels that cover the whole workspace.",
-  "channels": [
+  "items": [
    {
-    "name": "welcome-to-hack-club",
-    "desc": "Where new people land.",
-    "id": "C0A9PMV58R5",
-    "members": 94018
+    "n": "welcome-to-hack-club",
+    "d": "Where new people land."
    },
    {
-    "name": "slack-guide",
-    "desc": "How Slack works here.",
-    "id": "C0B73A5V2UD",
-    "members": 64176
+    "n": "slack-guide",
+    "d": "How Slack works here."
    },
    {
-    "name": "help",
-    "desc": "Ask a question.",
-    "id": "C07TM4C0AQ5",
-    "members": 83201
+    "n": "help",
+    "d": "Ask a question."
    },
    {
-    "name": "--help",
-    "desc": "Points you to where to ask a question.",
-    "id": "C07TPQ3TUAX",
-    "members": 243
+    "n": "--help",
+    "d": "Points you to where to ask a question."
    },
    {
-    "name": "new-channels",
-    "desc": "Announcements of new channels.",
-    "id": "C07MFES9A5D",
-    "members": 418
+    "n": "new-channels",
+    "d": "Announcements of new channels."
    },
    {
-    "name": "meta",
-    "desc": "Workspace-wide discussion.",
-    "id": "C0188CY57PZ",
-    "members": 2518
+    "n": "meta",
+    "d": "Workspace-wide discussion."
    }
   ]
  }

@@ -3,3 +3,4 @@
 .slack/*.log
 node_modules/
 .env
+lifecycle-state.json

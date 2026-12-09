@@ -1,58 +1,72 @@
 # ate-the-records
 
-Two small tools for keeping a big Slack findable: a bot that archives dead channels, and a plain page that lists the ones worth joining. Live at https://vs.izie.top/atetherecords.
+keeps a big slack findable. a bot that archives dead channels, and a page that lists the ones worth joining: https://vs.izie.top/atetherecords
 
-## channel reaper
+## USAGE
+three little things, all dry runs until you say `--apply`:
 
-`reaper.mjs` finds public channels with no real messages in 18 months and renames them `zzz-<name>`, then archives them. It is a dry run unless you pass `--apply`.
+- `node reaper.mjs --team T…` renames dead channels `zzz-<name>` and archives them (nothing gets deleted)
+- `node lifecycle.mjs --team T…` dms a channel's creator a month in. react ✅ to keep it, ❌ or silence and it gets the same `zzz-` + archive
+- `node index/build.mjs` rebuilds the page
 
-- **Dead**: no real messages in the window. Joins, leaves and other system messages don't count.
-- **Barely used**: fewer than 10 messages on fewer than 3 days. These are archived like the rest; they are only deleted with `--allow-delete`.
-- **Skipped**: `#general`, and anything created inside the window (unless `--include-new`).
-- **Failed renames** skip that channel instead of archiving it under its old name.
-- **Joining**: a bot can only read channels it is in. Dry runs join nothing (those channels show as skipped); `--join` lets a dry run join and read them. `--apply` always joins, and leaves again if the channel turns out to be active.
+```sh
+SLACK_TOKEN=xoxb-… node reaper.mjs --team T0123456            # look first
+SLACK_TOKEN=xoxb-… node reaper.mjs --team T0123456 --apply
+```
 
-### Setup
+## who made dis?
+https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit thread
 
-1. Create the app with `slack install` (the manifest is `manifest.json`), or paste it into api.slack.com → Create New App → From manifest.
-2. Copy the bot token (`xoxb-*`) from OAuth & Permissions.
-3. Run a dry run first:
+## reaper
+- **dead** = no real messages in 18 months (`--months N`). joins/leaves don't count
+- **barely used** (under 10 messages on under 3 days) gets archived like the rest. it only gets deleted with `--allow-delete`
+- skips `#general`, and anything newer than the window unless you pass `--include-new`
+- a failed rename skips that channel, it never gets archived under its old name
+- bots can only read channels they're in, so dry runs skip those. `--join` lets a dry run join and look, `--apply` always joins (and leaves again if the channel is alive)
 
-   ```sh
-   SLACK_TOKEN=xoxb-... node reaper.mjs --team T0123456
-   ```
-
-4. Apply it:
-
-   ```sh
-   SLACK_TOKEN=xoxb-... node reaper.mjs --team T0123456 --apply
-   ```
-
-`--team` is required for org-level tokens on Enterprise Grid.
-
-### Flags
-
-| Flag | Default | Purpose |
+| flag | default | what |
 | --- | --- | --- |
-| `--apply` | off | actually rename and archive |
-| `--months N` | `18` | how long a channel must be quiet |
-| `--only <prefix>` | none | only touch channels whose name starts with this |
-| `--include-new` | off | also consider channels created inside the window |
-| `--join` | off | join channels during a dry run so they can be read |
-| `--allow-delete` | off | delete barely-used channels instead of archiving |
+| `--apply` | off | actually do it |
+| `--months N` | `18` | how long quiet counts as dead |
+| `--only <prefix>` | none | only channels starting with this |
+| `--include-new` | off | also look at channels inside the window |
+| `--join` | off | join channels so a dry run can read them |
+| `--allow-delete` | off | delete barely-used ones instead |
 
-Deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin user token with `admin.conversations:write`. The bot token still does the reading.
+deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin's user token (`admin.conversations:write`). the bot token still does the reading. `--team` is needed for org-level tokens on enterprise grid.
+
+## creator check-in
+`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, that's the reaper's job) and dms the creator. no server needed: it reads their reaction on the dm next run, so just run it daily.
+
+- ✅ keeps it. ❌, or no answer for 7 days (`--grace N`), archives it
+- if they never answer but the channel had 20+ real messages in 14 days it stays (`--keep-active 0` turns that off)
+- state lives in `lifecycle-state.json`
+- needs `im:write`, `im:history`, `reactions:read` (they're in `manifest.json`, reinstall the app to pick them up)
+- tested against a mock api (`node --test test/`), not run live yet
+
+## setup
+1. create the app from `manifest.json` (`slack install`, or api.slack.com → from manifest)
+2. copy the bot token (`xoxb-…`) from oauth & permissions
+3. set env vars:
+   - `SLACK_TOKEN`: the bot token
+   - `SLACK_ADMIN_TOKEN`: only for `--allow-delete`
+4. dry run, then `--apply`
 
 ## the index
+a plain static page. grouped by how people actually use the slack: find a ysws, stick to its channel, drift into personal channels later.
 
-`index/` builds a static page of channels grouped by how people actually use the Slack: find a YSWS, stick to its channel, drift into personal and community channels. No JavaScript except a filter box.
+- **running programs** come from the hack club events api (`hackclub.com/api/v1/events`), same as hackclub.com/programs, so ended ones drop off on their own. the page refetches them on load, the build bakes in a snapshot for no-js
+- **links** are `hackclub.slack.com/app_redirect?channel=NAME`. no ids needed, you just have to be signed in
+- **search** is multi-word, ranked, forgives small typos, and covers every public channel with 10+ members. `/` focuses it, `Enter` opens the top hit, `?q=` makes a link to a search
+- **where people are talking** is weekly human message counts per channel
 
-- `channels.json` is the list, `template.html` is the page.
-- `node index/build.mjs` writes `index/index.html`.
-- `SLACK_TOKEN=... node index/build.mjs --refresh` re-resolves channel IDs and member counts with read-only `conversations.list`, and drops channels that were archived or renamed.
+| command | what |
+| --- | --- |
+| `node index/build.mjs` | rebuild `index/index.html` |
+| `SLACK_TOKEN=… node index/build.mjs --refresh` | also rebuild `all-channels.json` |
+| `SLACK_TOKEN=… node index/activity.mjs` | refresh `activity.json` (top 400 channels + every program channel) |
 
-Member counts are only a rough stand-in for where people talk.
+`index/channels.json` has the few hand-written sections. counts are rough: they show where people are, not whether it's any good.
 
 ## license
-
 MIT

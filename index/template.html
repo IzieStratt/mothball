@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Singular Index of Slack</title>
+<meta name="description" content="Hack Club's running programs and the channels people actually end up in, with search across every public channel. Nobody needs permission to make a channel.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='14' font-family='monospace' font-weight='700'%3E%23%3C/text%3E%3C/svg%3E">
 <meta property="og:title" content="The Singular Index of Slack">
-<meta property="og:description" content="Channels grouped by how people actually use Slack. Nobody needs permission to make a channel.">
+<meta property="og:description" content="Running Hack Club programs and the channels people end up in, searchable.">
 <meta name="twitter:card" content="summary">
-<meta name="description" content="A directory of Hack Club Slack channels, organized by how people actually use them. Nobody needs permission to make a channel.">
 <style>
-  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --dim: #555; --link: #0645ad; --line: #ccc; }
+  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --dim: #555; --link: #0645ad; --line: #ccc; --mark: #ffe58a; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #111; --fg: #ddd; --dim: #999; --link: #8ab4f8; --line: #333; }
+    :root { --bg: #111; --fg: #ddd; --dim: #999; --link: #8ab4f8; --line: #333; --mark: #5c4a00; }
   }
   body { max-width: 40em; margin: 0 auto; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
   h1 { font-size: 1.6rem; margin: .5rem 0 .25rem; }
@@ -21,11 +21,14 @@
   .dim { color: var(--dim); }
   .small { font-size: .9rem; }
   a { color: var(--link); overflow-wrap: anywhere; }
+  li a { font-weight: 600; }
   ul { padding-left: 1.25rem; margin: .25rem 0; }
   li { margin: .35rem 0; }
+  .tag { font-size: .75rem; border: 1px solid var(--line); padding: 0 .35em; border-radius: 3px; color: var(--dim); }
+  mark { background: var(--mark); color: inherit; padding: 0 .05em; }
   input { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; margin: .25rem 0 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
-  .hidden { display: none; }
-  li a { font-weight: 600; }
+  #status { min-height: 1.5em; }
+  kbd { font: .8em ui-monospace, monospace; border: 1px solid var(--line); padding: 0 .3em; border-radius: 3px; }
   footer { margin: 3rem 0 2rem; }
 </style>
 </head>
@@ -33,40 +36,120 @@
 
 <h1>The Singular Index of Slack</h1>
 <p class="dim small">Rebuilt <!--DATE-->. Links open in Slack, so you need to be signed in.</p>
-<p>Hack Club has around 36,000 channels. Most people never see most of them, and that is fine. This page lists the ones people tend to end up in, grouped by how they get there.</p>
+<p>Hack Club has around 36,000 channels. Most people never see most of them, and that is fine. This page lists the ones people tend to end up in, grouped by how they get there, and searches all of the public ones.</p>
 
-<p><label for="f">Filter</label></p>
-<input id="f" type="search" placeholder="a word, like hardware or games" autocomplete="off">
+<form role="search" onsubmit="return false">
+  <label for="f">Search</label>
+  <input id="f" type="search" placeholder="a program, a topic, a channel name" autocomplete="off" spellcheck="false" autofocus>
+</form>
+<p id="status" class="dim small" aria-live="polite">Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to open the top result.</p>
 
 <main id="list">
-
 <!--SECTIONS-->
-
 </main>
+
+<div id="more"></div>
 
 <hr>
 
 <h2>How the list is chosen</h2>
-<p>A channel gets listed if it is a YSWS program's main channel, or if a lot of people use it and it is not a copy of something already here. Personal channels get listed only when someone asks.</p>
-<p>A channel does not get listed because it is new, because it is official, or because someone asked nicely. Nothing here is a gate. You can make a channel any time.</p>
-<p>The list is updated by hand. When a channel goes dead, it is renamed with a <code>zzz-</code> prefix and archived. It is not deleted, because deleting breaks old links and loses the history.</p>
-<p class="dim small">Numbers in brackets are member counts. They are a rough stand-in for where people are, not a measure of where they talk, and the list is rebuilt from Slack by <code>build.mjs --refresh</code>, which drops channels that were archived or renamed.</p>
+<p>Most people find a YSWS, stay in its channel, and drift into personal and community channels later. So the programs section is the main one, and it is not hand-picked: it is read from the Hack Club Events API (<code>hackclub.com/api/v1/events</code>), the same source as hackclub.com/programs. Programs that ended drop off by themselves. The weekly message counts come from public channel history, collected by <code>activity.mjs</code>. For the real analytics on where people talk, use <a href="https://nemo.hackclub.com/channels">Nemo</a> (sign in required); it is in every channel anyway.</p>
+<p>The other sections are written by hand and kept short. A channel gets listed there if a lot of people use it and it is not a copy of something already here. Nothing is a gate: you can make a channel any time, and search below covers every public channel with 10 or more members.</p>
+<p>Dead channels get renamed with a <code>zzz-</code> prefix and archived, not deleted, because deleting breaks old links and loses the history.</p>
 
 <footer class="dim small">
-<p>Source and the channel reaper: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. Missing a channel? Open an issue. If a link is stale, <code>hackclub.slack.com/app_redirect?channel=NAME</code> also works while signed in.</p>
+<p><!--COUNT--> running or upcoming programs at build time; the page refreshes them when it loads. Source and the channel reaper: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. Channel links use <code>hackclub.slack.com/app_redirect?channel=NAME</code>, which needs no ID but does need you signed in.</p>
 </footer>
 
 <script>
-  (function () {
-    var box = document.getElementById('f');
-    var items = document.querySelectorAll('#list li');
-    box.addEventListener('input', function () {
-      var q = box.value.trim().toLowerCase();
-      for (var i = 0; i < items.length; i++) {
-        items[i].classList.toggle('hidden', items[i].textContent.toLowerCase().indexOf(q) === -1);
-      }
-    });
-  })();
+/*RENDER*/
+let SECTIONS = /*SECTIONS_JSON*/[];
+const ACT = /*ACT_JSON*/{};
+const EVENTS = 'https://hackclub.com/api/v1/events?status=ongoing,upcoming&sort=startDate&order=desc';
+const $ = (s) => document.querySelector(s);
+const box = $('#f'), list = $('#list'), more = $('#more'), status = $('#status');
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const words = (s) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+
+// ---- live programs (same API hackclub.com/programs uses; falls back to the built-in snapshot) ----
+fetch(EVENTS).then((r) => r.ok ? r.json() : Promise.reject()).then(({ data }) => {
+  const items = data.filter((e) => e.slackChannel || e.url).map((e) => ({
+    title: e.name, n: e.slackChannel || '', d: (e.description || '').replace(/\s+/g, ' ').trim(), url: e.url || '',
+    tag: e.status === 'upcoming' ? 'upcoming' : '', pinned: !!e.pinned, sec: 'Running programs', act: ACT[e.slackChannel],
+  })).sort((a, b) => b.pinned - a.pinned || (b.act ?? -1) - (a.act ?? -1));
+  SECTIONS.find((s) => s.key === 'running').items = items;
+  run();
+}).catch(() => {});
+
+// ---- search ----
+function lev1(a, b, max) { // true if edit distance <= max (tiny DP, words are short)
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let min = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); min = Math.min(min, cur[j]); }
+    if (min > max) return false; prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+function tokenScore(t, name, chan, desc, sec) {
+  const nw = words(name).concat(words(chan));
+  if (chan === t || name === t) return 100;
+  if (chan.startsWith(t) || name.startsWith(t)) return 80;
+  if (nw.some((w) => w.startsWith(t))) return 60;
+  if (chan.includes(t) || name.includes(t)) return 45;
+  if (words(desc).some((w) => w.startsWith(t))) return 25;
+  if (desc.includes(t) || sec.includes(t)) return 15;
+  if (t.length >= 4 && nw.some((w) => lev1(w, t, t.length >= 7 ? 2 : 1))) return 10; // typo tolerance
+  return 0;
+}
+function scoreItem(it, toks) {
+  const name = norm(it.title), chan = norm(it.n), desc = norm(it.d), sec = norm(it.sec);
+  let total = 0;
+  for (const t of toks) { const s = tokenScore(t, name, chan, desc, sec); if (!s) return 0; total += s; }
+  return total;
+}
+function highlighter(toks) {
+  if (!toks.length) return esc;
+  const re = new RegExp('(' + toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'ig');
+  return (s) => esc(s).replace(re, '<mark>$1</mark>');
+}
+let ALL = null, loading = false;
+function loadAll() { if (ALL || loading) return; loading = true; fetch('all-channels.json').then((r) => r.json()).then((a) => { ALL = a; run(); }).catch(() => { ALL = []; }); }
+
+function run() {
+  const raw = box.value.trim();
+  history.replaceState(null, '', raw ? '?q=' + encodeURIComponent(raw) : location.pathname);
+  const toks = norm(raw).replace(/#/g, '').split(/\s+/).filter(Boolean);
+  if (!toks.length) { // browse view
+    list.innerHTML = SECTIONS.map(renderSection).join('\n\n'); more.innerHTML = '';
+    status.innerHTML = 'Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to open the top result.'; return;
+  }
+  loadAll();
+  const hl = highlighter(toks);
+  const hits = SECTIONS.flatMap((s) => s.items).map((it) => [scoreItem(it, toks), it]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || (b[1].act ?? ACT[b[1].n] ?? 0) - (a[1].act ?? ACT[a[1].n] ?? 0));
+  const seen = new Set(); for (let i = 0; i < hits.length; i++) { const n = hits[i][1].n; if (n && seen.has(n)) hits.splice(i--, 1); else if (n) seen.add(n); } // one row per channel
+  list.innerHTML = hits.length ? `<h2>Matches</h2><ul>${hits.map(([, it]) => renderItem({ ...it, tag: it.tag }, hl)).join('\n')}</ul>` : '';
+  const shown = new Set(hits.map(([, it]) => it.n));
+  let other = [];
+  if (ALL) {
+    other = ALL.filter(([n]) => !shown.has(n)).map(([n, m]) => {
+      const nn = norm(n); let s = 0;
+      for (const t of toks) { const w = words(n); const ts = nn === t ? 100 : nn.startsWith(t) ? 80 : w.some((x) => x.startsWith(t)) ? 60 : nn.includes(t) ? 40 : 0; if (!ts) { s = 0; break; } s += ts; }
+      return [s, n, m];
+    }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || b[2] - a[2]);
+  }
+  more.innerHTML = ALL && other.length ? `<h2>Other public channels</h2><ul>${other.slice(0, 30).map(([, n, m]) => renderItem({ n, members: m }, hl)).join('\n')}</ul>${other.length > 30 ? `<p class="dim small">${other.length - 30} more. Add a word to narrow it.</p>` : ''}` : '';
+  status.textContent = `${hits.length} on this page` + (ALL ? `, ${other.length} other public channels` : ', searching every channel…');
+  if (!hits.length && ALL && !other.length) list.innerHTML = '<p>Nothing for that. Make the channel: that is the whole point.</p>';
+}
+box.addEventListener('input', run);
+box.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { const a = document.querySelector('#list li a, #more li a'); if (a && box.value.trim()) window.open(a.href, '_blank', 'noopener'); }
+  if (e.key === 'Escape') { box.value = ''; run(); box.blur(); }
+});
+addEventListener('keydown', (e) => { if (e.key === '/' && document.activeElement !== box) { e.preventDefault(); box.focus(); box.select(); } });
+const q0 = new URLSearchParams(location.search).get('q'); if (q0) { box.value = q0; run(); }
 </script>
 </body>
 </html>
