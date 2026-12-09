@@ -34,10 +34,11 @@ const programs = events.filter((e) => e.slackChannel || e.url).map((e) => ({
 programs.sort((a, b) => b.pinned - a.pinned || (b.act ?? -1) - (a.act ?? -1));
 
 const curated = JSON.parse(read('channels.json'));
-const known = new Set(JSON.parse(read('all-channels.json')).map((c) => c[0]));
-for (const s of curated) for (const c of s.items) if (!known.has(c.n)) console.warn('not in all-channels.json (renamed/archived/small?):', c.n);
+const allFile = existsSync(new URL('all-channels.json', here)) ? JSON.parse(read('all-channels.json')) : []; // not committed: it is served behind hca login, make it with --refresh
+const known = new Set(allFile.map((c) => c[0]));
+if (known.size) for (const s of curated) for (const c of s.items) if (!known.has(c.n)) console.warn('not in all-channels.json (renamed/archived/small?):', c.n);
 
-const members = new Map(JSON.parse(read('all-channels.json')));
+const members = new Map(allFile);
 const talking = Object.entries(ACT).filter(([n]) => !n.startsWith('zzz-')).sort((a, b) => b[1] - a[1] || (members.get(b[0]) || 0) - (members.get(a[0]) || 0)).slice(0, 15)
   .map(([n, c]) => ({ n, members: members.get(n), act: c, d: '' }));
 const sections = [curated[0], { key: 'running', title: 'running programs', note: 'read live from the same events api hackclub.com/programs uses, so only stuff thats running or about to start shows up. each one links to its channel.', items: programs }, ...(talking.length ? [{ key: 'talking', title: 'where people are talking this week', note: `the busiest public channels by human messages in the last ${activity.days} days (stops counting at 1000). this is activity, not size, a channel can be huge and dead.`, items: talking }] : []), ...curated.slice(1)]

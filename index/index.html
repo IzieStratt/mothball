@@ -151,11 +151,11 @@
 
 <h2>how this list works</h2>
 <p>most people find a ysws, hang out in its channel, and wander into personal channels later. so the programs are the main part, and i dont pick them. theyre read from the hack club events api (<code>hackclub.com/api/v1/events</code>), the same place hackclub.com/programs gets them, so when a program ends it just disappears. the weekly numbers come from public channel history (<code>activity.mjs</code>). for the real analytics use <a href="https://nemo.hackclub.com/channels">nemo</a> (sign in), its in every channel anyway.</p>
-<p>the other sections are written by hand and kept short. nothing here is a gate, make a channel whenever you want. search covers every public channel with 10+ members.</p>
+<p>the other sections are written by hand and kept short. nothing here is a gate, make a channel whenever you want. search covers every public channel with 10+ members once youre signed in with hack club (the full list is behind hca login, the rest of the page isnt).</p>
 <p>dead channels get renamed <code>zzz-</code> and archived instead of deleted, so old links still work.</p>
 
 <footer class="dim small">
-<p>45 programs running or coming up when this was built, the page refreshes them when it loads. source and the channel archiver: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. links use <code>hackclub.slack.com/app_redirect?channel=NAME</code> so no ids, you just have to be signed in.</p>
+<p>45 programs running or coming up when this was built, the page refreshes them when it loads. source and the channel archiver: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. links use <code>hackclub.slack.com/app_redirect?channel=NAME</code> so no ids, you just have to be signed in. <a href="auth/logout">sign out</a></p>
 </footer>
 
 <script>
@@ -229,8 +229,13 @@ function highlighter(toks) {
   const re = new RegExp('(' + toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'ig');
   return (s) => esc(s).replace(re, '<mark>$1</mark>');
 }
-let ALL = null, loading = false;
-function loadAll() { if (ALL || loading) return; loading = true; fetch('all-channels.json').then((r) => r.json()).then((a) => { ALL = a; run(); }).catch(() => { ALL = []; }); }
+// the full channel list is only handed to someone signed in with hack club auth (401 otherwise)
+let ALL = null, loading = false, LOCKED = false;
+function loadAll() {
+  if (ALL || loading || LOCKED) return; loading = true;
+  fetch('all-channels.json').then((r) => { if (r.status === 401) LOCKED = true; if (!r.ok) throw 0; return r.json(); })
+    .then((a) => { ALL = a; run(); }).catch(() => { loading = false; if (!LOCKED) ALL = []; run(); }); // any other failure: just search this page
+}
 
 function run() {
   const raw = box.value.trim();
@@ -255,8 +260,8 @@ function run() {
     }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || b[2] - a[2]);
   }
   more.innerHTML = ALL && other.length ? `<h2>other public channels</h2><ul>${other.slice(0, 30).map(([, n, m]) => renderItem({ n, members: m }, hl)).join('\n')}</ul>${other.length > 30 ? `<p class="dim small">${other.length - 30} more, add a word to narrow it.</p>` : ''}` : '';
-  status.textContent = `${hits.length} on this page` + (ALL ? `, ${other.length} other public channels` : ', looking through every channel…');
-  if (!hits.length && ALL && !other.length) list.innerHTML = '<p>nothing for that. make the channel, thats kinda the whole point.</p>';
+  status.innerHTML = `${hits.length} on this page` + (ALL ? `, ${other.length} other public channels` : LOCKED ? '. <a href="auth/login">sign in with hack club</a> to search every public channel' : ', looking through every channel…');
+  if (!hits.length && (ALL ? !other.length : LOCKED)) list.innerHTML = '<p>nothing for that. make the channel, thats kinda the whole point.</p>';
 }
 box.addEventListener('input', run);
 box.addEventListener('keydown', (e) => {

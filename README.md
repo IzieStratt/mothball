@@ -62,13 +62,13 @@ a plain static page. grouped by how people actually use the slack: find a ysws, 
 
 - **running programs** come from the hack club events api (`hackclub.com/api/v1/events`), same as hackclub.com/programs, so ended ones drop off on their own. the page refetches them on load, the build bakes in a snapshot for no-js
 - **links** are `hackclub.slack.com/app_redirect?channel=NAME`. no ids needed, you just have to be signed in
-- **search** is multi-word, ranked, forgives small typos, and covers every public channel with 10+ members. `/` focuses it, `Enter` opens the top hit, `?q=` makes a link to a search
+- **search** is multi-word, ranked, forgives small typos. `/` focuses it, `Enter` opens the top hit, `?q=` makes a link to a search. searching every public channel (10+ members) needs a hack club auth login: that list isnt in this repo and isnt a public file, the vs.izie.top worker only hands it to someone signed in (see `personal-site/src/atetherecords`)
 - **where people are talking** is weekly human message counts per channel
 
 | command | what |
 | --- | --- |
 | `node index/build.mjs` | rebuild `index/index.html` |
-| `SLACK_TOKEN=… node index/build.mjs --refresh` | also rebuild `all-channels.json` |
+| `SLACK_TOKEN=… node index/build.mjs --refresh` | also rebuild `all-channels.json` (gitignored, it goes in the worker not the repo) |
 | `SLACK_TOKEN=… node index/activity.mjs` | refresh `activity.json` (top 400 channels + every program channel) |
 
 `index/channels.json` has the few hand-written sections. counts are rough: they show where people are, not whether it's any good.
