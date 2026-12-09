@@ -1,78 +1,78 @@
 [
  {
   "key": "finding",
-  "title": "Finding a YSWS",
-  "note": "Most people start with a YSWS (You Ship, We Ship): you build something, Hack Club ships you something. Start with these to find one.",
+  "title": "finding a ysws",
+  "note": "most people start with a ysws (you ship, we ship): you build something and hack club ships you something. start here to find one.",
   "items": [
    {
     "n": "ysws",
-    "d": "Ideas, questions and discussion about YSWSes."
+    "d": "ideas, questions, general ysws chat"
    },
    {
     "n": "ysws-finder",
-    "d": "Find a YSWS to join."
+    "d": "help finding a ysws"
    },
    {
     "n": "ysws-bulletin",
-    "d": "The official digest of what's running."
+    "d": "the official digest of whats running"
    },
    {
     "n": "ask-the-ysws-orgs",
-    "d": "Ask the people who run YSWSes. Keep program-specific questions in the program's own channel."
+    "d": "ask the people who run ysws stuff. program specific questions go in that programs channel"
    }
   ]
  },
  {
   "key": "community",
-  "title": "Personal and community channels",
-  "note": "People drift from a program into a few personal channels and the communities around shared interests. Find these through program channels, through people you know, or with the filter.",
+  "title": "personal and community channels",
+  "note": "people drift from a program into a few personal channels and communities around stuff they like. you find these through program channels, through friends, or the search.",
   "items": [
    {
     "n": "stelles-cozy-planet",
-    "d": "A personal channel. Read the description before posting."
+    "d": "a personal channel, read the description before posting"
    },
    {
     "n": "mitochondria-is-the-powerhouse-of-the-vercell",
-    "d": "A community channel, mostly about other channels."
+    "d": "a community channel, mostly about other channels"
    },
    {
     "n": "confessions",
-    "d": "Anonymous confessions."
+    "d": "anonymous confessions"
    },
    {
     "n": "map-of-the-slack",
-    "d": "Maps of the channels."
+    "d": "maps of the channels"
    }
   ]
  },
  {
   "key": "global",
-  "title": "Global and meta",
-  "note": "A few channels that cover the whole workspace.",
+  "title": "global and meta",
+  "note": "a few that cover the whole slack.",
   "items": [
    {
     "n": "welcome-to-hack-club",
-    "d": "Where new people land."
+    "d": "where new people land"
    },
    {
     "n": "slack-guide",
-    "d": "How Slack works here."
+    "d": "how slack works here"
    },
    {
     "n": "help",
-    "d": "Ask a question."
+    "d": "ask a question"
    },
    {
     "n": "--help",
-    "d": "Points you to where to ask a question."
+    "d": "tells you where to ask a question"
    },
    {
     "n": "new-channels",
-    "d": "Announcements of new channels."
+    "d": "announcements for new channels"
    },
    {
     "n": "meta",
-    "d": "Workspace-wide discussion."
+    "d": "talk about the slack itself"
    }
   ]
  }

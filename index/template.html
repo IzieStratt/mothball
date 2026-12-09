@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Singular Index of Slack</title>
-<meta name="description" content="Hack Club's running programs and the channels people actually end up in, with search across every public channel. Nobody needs permission to make a channel.">
+<meta name="description" content="hack club's running programs and the channels people actually end up in, with search across every public channel. nobody needs permission to make a channel.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='14' font-family='monospace' font-weight='700'%3E%23%3C/text%3E%3C/svg%3E">
 <meta property="og:title" content="The Singular Index of Slack">
-<meta property="og:description" content="Running Hack Club programs and the channels people end up in, searchable.">
+<meta property="og:description" content="running hack club programs and the channels people end up in, searchable.">
 <meta name="twitter:card" content="summary">
 <style>
   :root { color-scheme: light dark; --bg: #fff; --fg: #111; --dim: #555; --link: #0645ad; --line: #ccc; --mark: #ffe58a; }
@@ -35,14 +35,14 @@
 <body>
 
 <h1>The Singular Index of Slack</h1>
-<p class="dim small">Rebuilt <!--DATE-->. Links open in Slack, so you need to be signed in.</p>
-<p>Hack Club has around 36,000 channels. Most people never see most of them, and that is fine. This page lists the ones people tend to end up in, grouped by how they get there, and searches all of the public ones.</p>
+<p class="dim small">rebuilt <!--DATE-->. links open in slack so you gotta be signed in</p>
+<p>hack club has about 36,000 channels. nobody sees most of them and thats fine. this is where people usually end up, and the search covers the rest.</p>
 
 <form role="search" onsubmit="return false">
-  <label for="f">Search</label>
+  <label for="f">search</label>
   <input id="f" type="search" placeholder="a program, a topic, a channel name" autocomplete="off" spellcheck="false" autofocus>
 </form>
-<p id="status" class="dim small" aria-live="polite">Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to open the top result.</p>
+<p id="status" class="dim small" aria-live="polite">press <kbd>/</kbd> to search, <kbd>enter</kbd> to open the first one</p>
 
 <main id="list">
 <!--SECTIONS-->
@@ -52,13 +52,13 @@
 
 <hr>
 
-<h2>How the list is chosen</h2>
-<p>Most people find a YSWS, stay in its channel, and drift into personal and community channels later. So the programs section is the main one, and it is not hand-picked: it is read from the Hack Club Events API (<code>hackclub.com/api/v1/events</code>), the same source as hackclub.com/programs. Programs that ended drop off by themselves. The weekly message counts come from public channel history, collected by <code>activity.mjs</code>. For the real analytics on where people talk, use <a href="https://nemo.hackclub.com/channels">Nemo</a> (sign in required); it is in every channel anyway.</p>
-<p>The other sections are written by hand and kept short. A channel gets listed there if a lot of people use it and it is not a copy of something already here. Nothing is a gate: you can make a channel any time, and search below covers every public channel with 10 or more members.</p>
-<p>Dead channels get renamed with a <code>zzz-</code> prefix and archived, not deleted, because deleting breaks old links and loses the history.</p>
+<h2>how this list works</h2>
+<p>most people find a ysws, hang out in its channel, and wander into personal channels later. so the programs are the main part, and i dont pick them. theyre read from the hack club events api (<code>hackclub.com/api/v1/events</code>), the same place hackclub.com/programs gets them, so when a program ends it just disappears. the weekly numbers come from public channel history (<code>activity.mjs</code>). for the real analytics use <a href="https://nemo.hackclub.com/channels">nemo</a> (sign in), its in every channel anyway.</p>
+<p>the other sections are written by hand and kept short. nothing here is a gate, make a channel whenever you want. search covers every public channel with 10+ members.</p>
+<p>dead channels get renamed <code>zzz-</code> and archived instead of deleted, so old links still work.</p>
 
 <footer class="dim small">
-<p><!--COUNT--> running or upcoming programs at build time; the page refreshes them when it loads. Source and the channel reaper: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. Channel links use <code>hackclub.slack.com/app_redirect?channel=NAME</code>, which needs no ID but does need you signed in.</p>
+<p><!--COUNT--> programs running or coming up when this was built, the page refreshes them when it loads. source and the channel archiver: <a href="https://github.com/IzieStratt/ate-the-records">IzieStratt/ate-the-records</a>. links use <code>hackclub.slack.com/app_redirect?channel=NAME</code> so no ids, you just have to be signed in.</p>
 </footer>
 
 <script>
@@ -123,13 +123,13 @@ function run() {
   const toks = norm(raw).replace(/#/g, '').split(/\s+/).filter(Boolean);
   if (!toks.length) { // browse view
     list.innerHTML = SECTIONS.map(renderSection).join('\n\n'); more.innerHTML = '';
-    status.innerHTML = 'Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to open the top result.'; return;
+    status.innerHTML = 'press <kbd>/</kbd> to search, <kbd>enter</kbd> to open the first one'; return;
   }
   loadAll();
   const hl = highlighter(toks);
   const hits = SECTIONS.flatMap((s) => s.items).map((it) => [scoreItem(it, toks), it]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || (b[1].act ?? ACT[b[1].n] ?? 0) - (a[1].act ?? ACT[a[1].n] ?? 0));
   const seen = new Set(); for (let i = 0; i < hits.length; i++) { const n = hits[i][1].n; if (n && seen.has(n)) hits.splice(i--, 1); else if (n) seen.add(n); } // one row per channel
-  list.innerHTML = hits.length ? `<h2>Matches</h2><ul>${hits.map(([, it]) => renderItem({ ...it, tag: it.tag }, hl)).join('\n')}</ul>` : '';
+  list.innerHTML = hits.length ? `<h2>matches</h2><ul>${hits.map(([, it]) => renderItem({ ...it, tag: it.tag }, hl)).join('\n')}</ul>` : '';
   const shown = new Set(hits.map(([, it]) => it.n));
   let other = [];
   if (ALL) {
@@ -139,9 +139,9 @@ function run() {
       return [s, n, m];
     }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || b[2] - a[2]);
   }
-  more.innerHTML = ALL && other.length ? `<h2>Other public channels</h2><ul>${other.slice(0, 30).map(([, n, m]) => renderItem({ n, members: m }, hl)).join('\n')}</ul>${other.length > 30 ? `<p class="dim small">${other.length - 30} more. Add a word to narrow it.</p>` : ''}` : '';
-  status.textContent = `${hits.length} on this page` + (ALL ? `, ${other.length} other public channels` : ', searching every channel…');
-  if (!hits.length && ALL && !other.length) list.innerHTML = '<p>Nothing for that. Make the channel: that is the whole point.</p>';
+  more.innerHTML = ALL && other.length ? `<h2>other public channels</h2><ul>${other.slice(0, 30).map(([, n, m]) => renderItem({ n, members: m }, hl)).join('\n')}</ul>${other.length > 30 ? `<p class="dim small">${other.length - 30} more, add a word to narrow it.</p>` : ''}` : '';
+  status.textContent = `${hits.length} on this page` + (ALL ? `, ${other.length} other public channels` : ', looking through every channel…');
+  if (!hits.length && ALL && !other.length) list.innerHTML = '<p>nothing for that. make the channel, thats kinda the whole point.</p>';
 }
 box.addEventListener('input', run);
 box.addEventListener('keydown', (e) => {

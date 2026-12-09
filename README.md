@@ -6,7 +6,7 @@ keeps a big slack findable. a bot that archives dead channels, and a page that l
 three little things, all dry runs until you say `--apply`:
 
 - `node reaper.mjs --team T…` renames dead channels `zzz-<name>` and archives them (nothing gets deleted)
-- `node lifecycle.mjs --team T…` dms a channel's creator a month in. react :yesyes: to keep it, :no-no: or silence and it gets the same `zzz-` + archive
+- `node lifecycle.mjs --team T…` dms a channel's creator a month in with two buttons. keep it, or archive it (same `zzz-`). no answer in a week and it gets archived
 - `node index/build.mjs` rebuilds the page
 
 ```sh
@@ -36,12 +36,14 @@ https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit 
 deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin's user token (`admin.conversations:write`). the bot token still does the reading. `--team` is needed for org-level tokens on enterprise grid.
 
 ## creator check-in
-`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, that's the reaper's job) and dms the creator. no server needed: it reads their reaction on the dm next run, so just run it daily.
+`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats the reaper's job) and dms the creator two buttons: `:yesyes: keep it` and `:no-no: archive it`.
 
-- `:yesyes:` keeps it. `:no-no:`, or no answer for 7 days (`--grace N`), archives it. plain ✅ and ❌ work too, and `--yes-emoji` / `--no-emoji` swap the pair. if someone adds both, the no wins
+- keep leaves it alone. archive renames it `zzz-<name>` and archives it right away. no click for 7 days (`--grace N`) does the same
+- only the creator can press them. if the rename fails it leaves the channel alone
 - if they never answer but the channel had 20+ real messages in 14 days it stays (`--keep-active 0` turns that off)
 - state lives in `lifecycle-state.json`
-- needs `im:write`, `im:history`, `reactions:read` (they're in `manifest.json`, reinstall the app to pick them up)
+- buttons need a listener: `SLACK_TOKEN=xoxb-… SLACK_APP_TOKEN=xapp-… node lifecycle.mjs serve`. it uses socket mode (no deps, no public url) and does a pass every hour. if you dont want a listener, run `node lifecycle.mjs --apply` daily from cron and the unanswered ones still get archived, people just cant press anything
+- needs `im:write` and socket mode + interactivity (all in `manifest.json`, reinstall the app to pick them up) and an app-level token (`xapp-…`, `connections:write`)
 - tested against a mock api (`node --test test/`), not run live yet
 
 ## setup
@@ -49,6 +51,7 @@ deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an or
 2. copy the bot token (`xoxb-…`) from oauth & permissions
 3. set env vars:
    - `SLACK_TOKEN`: the bot token
+   - `SLACK_APP_TOKEN`: app-level token (`xapp-…`, `connections:write`), only for `lifecycle.mjs serve`
    - `SLACK_ADMIN_TOKEN`: only for `--allow-delete`
 4. dry run, then `--apply`
 

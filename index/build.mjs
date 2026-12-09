@@ -40,7 +40,7 @@ for (const s of curated) for (const c of s.items) if (!known.has(c.n)) console.w
 const members = new Map(JSON.parse(read('all-channels.json')));
 const talking = Object.entries(ACT).filter(([n]) => !n.startsWith('zzz-')).sort((a, b) => b[1] - a[1] || (members.get(b[0]) || 0) - (members.get(a[0]) || 0)).slice(0, 15)
   .map(([n, c]) => ({ n, members: members.get(n), act: c, d: '' }));
-const sections = [curated[0], { key: 'running', title: 'Running programs', note: 'Pulled live from the same Events API that hackclub.com/programs uses, so only programs that are running or about to start show up. Each links to its channel.', items: programs }, ...(talking.length ? [{ key: 'talking', title: 'Where people are talking this week', note: `The busiest public channels by messages in the last ${activity.days} days (human messages only; counts stop at 1000). Recent activity, not size: a channel can be huge and quiet.`, items: talking }] : []), ...curated.slice(1)]
+const sections = [curated[0], { key: 'running', title: 'running programs', note: 'read live from the same events api hackclub.com/programs uses, so only stuff thats running or about to start shows up. each one links to its channel.', items: programs }, ...(talking.length ? [{ key: 'talking', title: 'where people are talking this week', note: `the busiest public channels by human messages in the last ${activity.days} days (stops counting at 1000). this is activity, not size, a channel can be huge and dead.`, items: talking }] : []), ...curated.slice(1)]
   .map((s) => ({ ...s, items: s.items.map((it) => ({ ...it, sec: s.title })) }));
 
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
