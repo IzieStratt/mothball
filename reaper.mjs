@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import { notifyArchived, loadState, saveState } from './lifecycle.mjs';
 // channel-reaper: delete barely-used dead channels, rename+archive other dead channels.
 // Archive-only by default; --allow-delete deletes barely-used ones (admin.conversations.delete).
-// Usage: SLACK_TOKEN=xoxp-... node reaper.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--join] [--months 18] [--team T...]
+// Usage: SLACK_TOKEN=xoxp-... node reaper.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--join] [--notify] [--months 18] [--team T...]
 // Dry run unless --apply is given.
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
@@ -9,6 +10,8 @@ const APPLY = args.includes('--apply');
 const MONTHS = Number(flag('--months', 18));
 const TEAM = flag('--team', undefined);
 const ONLY = flag('--only', '');
+const NOTIFY = args.includes('--notify'); // dm each creator a bring-it-back button (needs lifecycle.mjs serve running to answer it)
+const STATE = flag('--state', 'lifecycle-state.json');
 const JOIN = args.includes('--join'); // bots can only read channels they're in; joining is a visible side effect, so it's opt-in (always on with --apply)
 const ALLOW_DELETE = args.includes('--allow-delete'); // default: archive everything dead, never delete
 const MIN_MESSAGES = 10; // fewer than this ...
@@ -93,5 +96,6 @@ for (const p of plan) {
     if (!r.ok) { console.log('skipped ', c.name, 'rename failed:', r.error); continue; }
     const a = await api('conversations.archive', { channel: c.id, team_id: TEAM });
     console.log('archived', c.name, '->', name, a.ok ? 'ok' : 'archive failed: ' + a.error);
+    if (a.ok && NOTIFY && c.creator) { const st = loadState(STATE); st.archived ??= {}; const ok = await notifyArchived(api, { team: TEAM }, st, { id: c.id, name: c.name, zzz: name, creator: c.creator, months: MONTHS }); saveState(STATE, st); console.log('  ', ok ? 'told the creator' : 'couldnt dm the creator'); }
   }
 }

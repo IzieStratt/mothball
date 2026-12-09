@@ -32,6 +32,7 @@ https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit 
 | `--include-new` | off | also look at channels inside the window |
 | `--join` | off | join channels so a dry run can read them |
 | `--allow-delete` | off | delete barely-used ones instead |
+| `--notify` | off | dm each creator that it got archived, with a bring-it-back button (the `serve` listener answers it, state in `lifecycle-state.json`) |
 
 deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin's user token (`admin.conversations:write`). the bot token still does the reading. `--team` is needed for org-level tokens on enterprise grid.
 
@@ -40,6 +41,7 @@ deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an or
 
 - keep leaves it alone. archive renames it `zzz-<name>` and archives it right away. no click for 7 days (`--grace N`) does the same
 - only the creator can press them. if the rename fails it leaves the channel alone
+- every archive notice has a `:neocat: bring it back` button. the creator presses it and the channel is unarchived with its old name, no admin needed. the bot tries `conversations.unarchive` first and falls back to `admin.conversations.unarchive` if `SLACK_ADMIN_TOKEN` is set for the listener (slack may not let a bot do it alone)
 - if they never answer but the channel had 20+ real messages in 14 days it stays (`--keep-active 0` turns that off)
 - state lives in `lifecycle-state.json`
 - buttons need a listener: `SLACK_TOKEN=xoxb-… SLACK_APP_TOKEN=xapp-… node lifecycle.mjs serve`. it uses socket mode (no deps, no public url) and does a pass every hour. if you dont want a listener, run `node lifecycle.mjs --apply` daily from cron and the unanswered ones still get archived, people just cant press anything
