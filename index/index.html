@@ -37,17 +37,17 @@
 <body>
 
 <h1>The Singular Index of Slack</h1>
-<p class="dim small">links open in slack, you need to be signed in</p>
+<p class="small">links open in slack, you need to be signed in</p>
 <p>hack club has about 36,000 channels. these are the ones people actually use.</p>
 
 <form role="search" onsubmit="return false">
   <label for="f">search</label>
   <input id="f" type="search" placeholder="a program, a topic, a channel name" autocomplete="off" spellcheck="false" autofocus>
 </form>
-<p class="small" id="scope" role="group" aria-label="what to search"><span class="dim">search in:</span>
+<p class="small" id="scope" role="group" aria-label="what to search">search in:
   <button type="button" data-s="page" aria-pressed="false">this page</button>
   <button type="button" data-s="all" aria-pressed="true">every channel</button></p>
-<p id="status" class="dim small" aria-live="polite"></p>
+<p id="status" class="small" aria-live="polite"></p>
 
 <main id="list">
 <section id="finding"><h2>find a ysws</h2>
@@ -150,10 +150,10 @@
 
 <hr>
 
-<p class="dim small">programs come from the hack club events api, so ended ones drop off. weekly counts are human messages in public channels. dead channels get renamed <code>zzz-</code> and archived, not deleted. for real analytics there's <a href="https://nemo.hackclub.com/channels">nemo</a>.</p>
+<p class="small">programs come from the hack club events api, so ended ones drop off. weekly counts are human messages in public channels. dead channels get renamed <code>zzz-</code> and archived, not deleted. for real analytics there's <a href="https://nemo.hackclub.com/channels">nemo</a>.</p>
 
-<footer class="dim small">
-<p><a href="https://github.com/IzieStratt/ate-the-records">source</a> &middot; searching every channel needs a hack club login &middot; <a href="auth/logout">sign out</a></p>
+<footer class="small">
+<p><a href="https://github.com/IzieStratt/ate-the-records">source</a> &middot; <a href="auth/logout">sign out</a></p>
 </footer>
 
 <script>
