@@ -37,7 +37,7 @@ https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit 
 deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin's user token (`admin.conversations:write`). the bot token still does the reading. `--team` is needed for org-level tokens on enterprise grid.
 
 ## creator check-in
-`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats mothball's job) and posts in the channel itself, pinging the creator and the channel managers, with two buttons: `:yesyes: keep it` and `:no-no: archive it`. when someone presses one the message is edited to say who did it. if the bot cant post there (or `conversations.info` shows posting is restricted, which the bot can read itself) it dms the creator instead.
+`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats mothball's job) and posts in the channel itself, pinging the creator and the channel managers, with two buttons: `:yesyes: keep it` and `:no-no: archive it`. when someone presses one the message is edited to say who did it. posting restrictions dont stop a bot, so it posts there either way. only if the post fails does it group-dm the creator and managers instead.
 
 - keep leaves it alone. archive renames it `zzz-<name>` and archives it right away. no click for 7 days (`--grace N`) does the same
 - the creator or a channel manager can press them. managers come from nemo (`NEMO_API_URL` + `NEMO_API_KEY`, a `nemo_live_` key from nemo.hackclub.com/settings/keys, see `nemo.mjs`). no nemo and its just the creator. if the rename fails it leaves the channel alone

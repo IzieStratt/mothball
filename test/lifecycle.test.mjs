@@ -63,12 +63,12 @@ test('timeout notice goes to the same group dm', async () => {
   const f = fake(); await lifecycle(f.api, { apply: true }, asked(8), NOW, quiet);
   assert.equal(f.did('conversations.open')[0][1].users, 'U1,U5');
 });
-test('posting is restricted (conversations.info says so): the bot doesnt post or join, goes straight to the group dm', async () => {
+test('posting restrictions are ignored: the bot posts in a restricted channel anyway', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)], restricted: true }); const st = {};
   await lifecycle(f.api, { apply: true }, st, NOW, quiet);
-  assert.equal(f.did('conversations.join').length, 0); assert.equal(st.prompted.C2.msgChannel, 'DU1'); assert.ok(f.did('chat.postMessage').every((c) => c[1].channel === 'DU1'));
+  assert.equal(f.did('conversations.info').length, 0, 'never even looks'); assert.equal(st.prompted.C2.msgChannel, 'C2'); assert.equal(f.did('chat.postMessage')[0][1].channel, 'C2');
 });
-test('an unrestricted channel (empty properties) gets the channel post', async () => {
+test('a normal channel gets the channel post', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {};
   await lifecycle(f.api, { apply: true }, st, NOW, quiet); assert.equal(st.prompted.C2.msgChannel, 'C2');
 });

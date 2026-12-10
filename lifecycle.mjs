@@ -2,7 +2,7 @@
 // asks "still want this channel?" about a month in. it posts in the channel itself, pings the creator and the channel
 // managers, and has two buttons. keep = stays. archive, or nobody pressing anything for a week = renamed zzz-<name> and
 // archived (nothing gets deleted). whoever presses gets named in the message, so you can see who did it.
-// if the bot cant post in the channel (conversations.info says posting is restricted) it group-dms the creator and managers instead (creator first, max 8).
+// if the post fails for some reason it group-dms the creator and managers instead (creator first, max 8).
 //
 //   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply]            one pass (cron it daily): sends prompts, archives the unanswered
 //   SLACK_TOKEN=xoxb-... SLACK_APP_TOKEN=xapp-... node lifecycle.mjs serve   listens for button clicks (socket mode) and does a pass every hour
@@ -120,26 +120,17 @@ export async function notifyArchived(api, o, state, { id, name, zzz, creator, ma
 export const loadState = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 export const saveState = (file, s) => writeFileSync(file, JSON.stringify(s, null, 1));
 
-// posting rules. a bot can post anywhere, restricted or not, so trying tells us nothing. but conversations.info (bot token, no
-// admin needed) lists them: properties.posting_restricted_to = { type: ['admin'], user: [...] } when posting is limited
-export const postingRestricted = async (api, id, t = {}) => {
-  const r = await api('conversations.info', { channel: id, ...t });
-  const w = r.ok && r.channel?.properties?.posting_restricted_to;
-  return !!(w && ((w.type || []).length || (w.user || []).length));
-};
-
 // ask in the channel (pinging creator + managers); if it cant post there, dm the creator
 async function ask(api, o, state, c, now, log) {
   const t = o.team ? { team_id: o.team } : {};
   const managers = uniq((await o.nemo?.managers?.(c.id).catch?.(() => null)) || []);
   const who = uniq([c.creator, ...managers]);
   const rec = { name: c.name, creator: c.creator, managers, promptedAt: now };
-  if (!(await postingRestricted(api, c.id, t))) {
-    await api('conversations.join', { channel: c.id, ...t }); // the bot has to be in a channel to post there
-    const m = await api('chat.postMessage', { channel: c.id, text: promptText(c, o.grace ?? 7, who), blocks: JSON.stringify(prompt(c, o.grace ?? 7, who)) });
-    if (m.ok) return Object.assign(rec, { msgChannel: c.id, ts: m.ts });
-    log(`  cant post in #${c.name} (${m.error}), dming the creator instead`);
-  } else log(`  posting is restricted in #${c.name}, dming the creator instead`);
+  // posting restrictions dont apply to the bot, so it always posts in the channel. it only dms if the post itself fails
+  await api('conversations.join', { channel: c.id, ...t }); // the bot has to be in a channel to post there
+  const post = await api('chat.postMessage', { channel: c.id, text: promptText(c, o.grace ?? 7, who), blocks: JSON.stringify(prompt(c, o.grace ?? 7, who)) });
+  if (post.ok) return Object.assign(rec, { msgChannel: c.id, ts: post.ts });
+  log(`  cant post in #${c.name} (${post.error}), dming them instead`);
   const dm = await api('conversations.open', { users: dmUsers(c.creator, managers), ...t });
   if (!dm.ok) { log('  cant dm them: ' + dm.error); return null; }
   const m = await api('chat.postMessage', { channel: dm.channel.id, text: promptText(c, o.grace ?? 7, who), blocks: JSON.stringify(prompt(c, o.grace ?? 7, who)) });
