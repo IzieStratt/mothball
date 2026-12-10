@@ -16,3 +16,4 @@
 
 ## policy stuff from the thread (not mine to build)
 - idv, limits on new channels, a personal channel profile field
+- if the creator cant be dm'd (left, deactivated, or a bot) the archive notice never goes out, so nobody gets a bring-it-back button. the channel message still says who archived it. maybe fall back to the managers, or post a restore button in #general-ish admin channel
