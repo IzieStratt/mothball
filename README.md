@@ -37,11 +37,11 @@ https://izie.top did. the check-in idea is jolly sahil's, from the #eps-conduit 
 deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an org admin's user token (`admin.conversations:write`). the bot token still does the reading. `--team` is needed for org-level tokens on enterprise grid.
 
 ## creator check-in
-`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats mothball's job) and dms the creator two buttons: `:yesyes: keep it` and `:no-no: archive it`.
+`lifecycle.mjs` finds channels 30-44 days old (so it never touches the old backlog, thats mothball's job) and posts in the channel itself, pinging the creator and the channel managers, with two buttons: `:yesyes: keep it` and `:no-no: archive it`. when someone presses one the message is edited to say who did it. if the bot cant post there (or an admin token says posting is restricted) it dms the creator instead.
 
 - keep leaves it alone. archive renames it `zzz-<name>` and archives it right away. no click for 7 days (`--grace N`) does the same
-- only the creator can press them. if the rename fails it leaves the channel alone
-- every archive notice has a `:neocat: bring it back` button. the creator presses it and the channel is unarchived with its old name, no admin needed. the bot tries `conversations.unarchive` first and falls back to `admin.conversations.unarchive` if `SLACK_ADMIN_TOKEN` is set for the listener (slack may not let a bot do it alone)
+- the creator or a channel manager can press them. managers come from nemo (`NEMO_API_URL` + `NEMO_API_KEY`, a `nemo_live_` key from nemo.hackclub.com/settings/keys, see `nemo.mjs`). no nemo and its just the creator. if the rename fails it leaves the channel alone
+- every archive notice has a `:neocat: bring it back` button. the creator or a manager presses it, the channel is announced as back (with who did it), and its unarchived with its old name, no admin needed. the bot tries `conversations.unarchive` first and falls back to `admin.conversations.unarchive` if `SLACK_ADMIN_TOKEN` is set for the listener (slack may not let a bot do it alone)
 - if they never answer but the channel had 20+ real messages in 14 days it stays (`--keep-active 0` turns that off)
 - state lives in `lifecycle-state.json`
 - buttons need a listener: `SLACK_TOKEN=xoxb-… SLACK_APP_TOKEN=xapp-… node lifecycle.mjs serve`. it uses socket mode (no deps, no public url) and does a pass every hour. if you dont want a listener, run `node lifecycle.mjs --apply` daily from cron and the unanswered ones still get archived, people just cant press anything
@@ -54,7 +54,8 @@ deleting calls `admin.conversations.delete`, so set `SLACK_ADMIN_TOKEN` to an or
 3. set env vars:
    - `SLACK_TOKEN`: the bot token
    - `SLACK_APP_TOKEN`: app-level token (`xapp-…`, `connections:write`), only for `lifecycle.mjs serve`
-   - `SLACK_ADMIN_TOKEN`: only for `--allow-delete`
+   - `SLACK_ADMIN_TOKEN`: for `--allow-delete`, unarchiving when the bot cant, and checking a channels posting rules
+   - `NEMO_API_URL` + `NEMO_API_KEY`: optional, finds channel managers
 4. dry run, then `--apply`
 
 ## the index

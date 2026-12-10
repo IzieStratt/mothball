@@ -4,7 +4,7 @@
 - **live strip at the top of the page** (counts only, never message text). "312 messages in the last hour" and the few busiest channels right now, linked. the thread suggested a firesky-style stream, but public channels are only public to members and a lot of them are teenagers, so no message text on an open website. needs a small always-on listener (like music-stalker) that watches message events and pushes counts to the worker (a durable object, same as vibetime). a bot only sees channels it's in, so cover the few hundred busiest ones, not all 36k. `#library` already shows the most active channels in slack, link it
 - **nemo**: the only nemo api route i can confirm is `GET /api/v1/channels/{channel}/managers/{user}` -> `{is_manager}` (what `publicize` uses, bearer `nemo_live_` key, channel manager scope). i found no analytics route: the `/channels` analytics page is login-only and unauthenticated probes 404 even on the route that exists, so that proves nothing. two uses if we get a key:
   - activity: ask the nemo owner if there's a read endpoint for per-channel message counts / top channels. if there is, swap it in for `index/activity.mjs` and drop the own history counting
-  - managers: let channel managers (not just the creator) answer the keep / archive buttons, and dm the managers when the creator has left (right now a channel whose creator can't be dm'd is just skipped, never archived)
+  - managers: built (`nemo.mjs`), untested against the real api. the `/managers` list route is a guess, only `/managers/{user}` is confirmed. needs a key to try
 - show something for `elsewhere` results besides a bare name and member count, and a few near matches when there are only one or two hits
 
 ## to do before it's really live

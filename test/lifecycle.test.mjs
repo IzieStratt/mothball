@@ -1,36 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lifecycle, answer, prompt, handleEnvelope, restore, notifyArchived, withRestore, KEEP_ID, DROP_ID, RESTORE_ID } from '../lifecycle.mjs';
+import { lifecycle, answer, prompt, promptText, handleEnvelope, restore, notifyArchived, withRestore, KEEP_ID, DROP_ID, RESTORE_ID } from '../lifecycle.mjs';
+import { nemo as makeNemo } from '../nemo.mjs';
 const DAY = 86400, NOW = 2_000_000_000, quiet = () => {};
 
-function fake({ channels = [], history = {}, failRename = false, failUnarchive = false } = {}) {
+function fake({ channels = [], history = {}, failRename = false, failUnarchive = false, failArchive = false, failPost = false } = {}) {
   const calls = [];
   const api = async (m, p) => { calls.push([m, p]);
     if (m === 'conversations.list') return { ok: true, channels };
     if (m === 'conversations.open') return { ok: true, channel: { id: 'D' + p.users } };
-    if (m === 'chat.postMessage') return { ok: true, ts: '111.1' };
+    if (m === 'chat.postMessage') return failPost && p.channel.startsWith('C') ? { ok: false, error: 'restricted_action' } : { ok: true, ts: '111.1' };
     if (m === 'conversations.history') return { ok: true, messages: history[p.channel] || [] };
     if (m === 'conversations.rename' && failRename) return { ok: false, error: 'name_taken' };
+    if (m === 'conversations.archive' && failArchive) return { ok: false, error: 'cant' };
     if (m === 'conversations.unarchive' && failUnarchive) return { ok: false, error: 'method_not_supported_for_channel_type' };
     return { ok: true }; };
-  return { api, did: (m) => calls.filter((c) => c[0] === m) };
+  return { api, did: (m) => calls.filter((c) => c[0] === m), calls };
 }
 const ch = (id, name, ageDays) => ({ id, name, creator: 'U1', created: NOW - ageDays * DAY });
-const asked = (ageDays = 1) => ({ prompted: { C2: { name: 'ripe', creator: 'U1', dm: 'D1', ts: '1', promptedAt: NOW - ageDays * DAY } }, done: {} });
+// a prompt posted in the channel itself (default) or in the creators dm
+const asked = (ageDays = 1, extra = {}) => ({ prompted: { C2: { name: 'ripe', creator: 'U1', managers: ['U5'], msgChannel: 'C2', ts: '1', promptedAt: NOW - ageDays * DAY, ...extra } }, done: {} });
+const nemoStub = (managers, isMgr = []) => ({ managers: async () => managers, isManager: async (c, u) => isMgr.includes(u) });
 
 test('asks about a 31-day-old channel, not a 5-day-old or a 200-day-old one', async () => {
   const f = fake({ channels: [ch('C1', 'new', 5), ch('C2', 'ripe', 31), ch('C3', 'legacy', 200)] });
   const st = {}; const r = await lifecycle(f.api, { apply: true }, st, NOW, quiet);
   assert.deepEqual(r.prompted, ['ripe']); assert.equal(f.did('chat.postMessage').length, 1); assert.ok(st.prompted.C2);
 });
-test('the dm has two buttons carrying the channel id, and sounds like a person', async () => {
+test('posts in the channel, pinging the creator and the managers, with two buttons', async () => {
+  const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {};
+  await lifecycle(f.api, { apply: true, nemo: nemoStub(['U5', 'U1', 'U6']) }, st, NOW, quiet);
+  const post = f.did('chat.postMessage')[0][1];
+  assert.equal(post.channel, 'C2'); assert.equal(f.did('conversations.join')[0][1].channel, 'C2');
+  assert.ok(post.text.includes('<@U1>') && post.text.includes('<@U5>') && post.text.includes('<@U6>'));
+  assert.equal(post.text.match(/<@U1>/g).length, 1, 'creator not pinged twice');
+  const blocks = JSON.parse(post.blocks), btns = blocks.find((b) => b.type === 'actions').elements;
+  assert.deepEqual(btns.map((b) => b.action_id), [KEEP_ID, DROP_ID]); assert.ok(btns.every((b) => b.value === 'C2'));
+  assert.ok(blocks[0].text.text.includes('zzz-ripe') && JSON.stringify(blocks).includes(':yesyes:') && JSON.stringify(blocks).includes(':no-no:'));
+  assert.ok(!/[!]|please|kindly|we noticed/i.test(blocks[0].text.text), 'no corporate tone');
+  assert.deepEqual(st.prompted.C2.managers, ['U5', 'U1', 'U6']); assert.equal(st.prompted.C2.msgChannel, 'C2');
+});
+test('no nemo: just the creator gets pinged', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)] });
   await lifecycle(f.api, { apply: true }, {}, NOW, quiet);
-  const blocks = JSON.parse(f.did('chat.postMessage')[0][1].blocks);
-  const btns = blocks.find((b) => b.type === 'actions').elements;
-  assert.deepEqual(btns.map((b) => b.action_id), [KEEP_ID, DROP_ID]); assert.ok(btns.every((b) => b.value === 'C2'));
-  const txt = JSON.stringify(blocks); assert.ok(txt.includes(':yesyes:') && txt.includes(':no-no:') && txt.includes('zzz-ripe'));
-  assert.ok(!/[!]|please|kindly|we noticed/i.test(blocks[0].text.text), 'no corporate tone');
+  assert.match(f.did('chat.postMessage')[0][1].text, /^hey <@U1>, /);
+});
+test('cant post in the channel: dms the creator instead', async () => {
+  const f = fake({ channels: [ch('C2', 'ripe', 31)], failPost: true }); const st = {};
+  await lifecycle(f.api, { apply: true }, st, NOW, quiet);
+  assert.equal(st.prompted.C2.msgChannel, 'DU1'); assert.equal(f.did('chat.postMessage').at(-1)[1].channel, 'DU1');
+});
+test('posting is restricted (admin token says so): goes straight to the dm', async () => {
+  const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {}; const seen = [];
+  const adminApi = async (m, p) => { seen.push(m); return { ok: true, prefs: { who_can_post: { type: ['admin'], user: [] } } }; };
+  await lifecycle(f.api, { apply: true, adminApi }, st, NOW, quiet);
+  assert.deepEqual(seen, ['admin.conversations.getConversationPrefs']); assert.equal(f.did('conversations.join').length, 0);
+  assert.equal(st.prompted.C2.msgChannel, 'DU1');
 });
 test('dry run sends and records nothing', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {};
@@ -42,21 +67,42 @@ test('never asks twice, never re-asks one that was answered', async () => {
   assert.deepEqual((await lifecycle(f.api, { apply: true }, asked(), NOW, quiet)).prompted, []);
   assert.deepEqual((await lifecycle(f.api, { apply: true }, { prompted: {}, done: { C2: { result: 'kept' } } }, NOW, quiet)).prompted, []);
 });
-test('keep button: stays, message updated, not archived', async () => {
+test('keep: the message is edited to say who did it', async () => {
   const f = fake(); const st = asked();
-  const r = await answer(f.api, {}, st, { channel: 'C2', user: 'U1', choice: 'keep', now: NOW, log: quiet });
-  assert.equal(r, 'keep'); assert.equal(f.did('conversations.archive').length, 0); assert.equal(st.done.C2.result, 'kept'); assert.ok(!st.prompted.C2);
-  assert.match(f.did('chat.update')[0][1].text, /keeping/);
+  assert.equal(await answer(f.api, {}, st, { channel: 'C2', user: 'U1', choice: 'keep', now: NOW, log: quiet }), 'keep');
+  assert.equal(f.did('conversations.archive').length, 0); assert.equal(st.done.C2.result, 'kept'); assert.equal(st.done.C2.by, 'U1'); assert.ok(!st.prompted.C2);
+  const u = f.did('chat.update')[0][1]; assert.equal(u.channel, 'C2'); assert.equal(u.ts, '1'); assert.match(u.text, /<@U1> said keep it/);
+  assert.ok(!u.blocks.includes('actions'), 'buttons are gone');
 });
-test('archive button: renamed zzz- and archived right away', async () => {
+test('a manager can press the buttons too, and is the one named', async () => {
   const f = fake(); const st = asked();
+  assert.equal(await answer(f.api, {}, st, { channel: 'C2', user: 'U5', choice: 'keep', now: NOW, log: quiet }), 'keep');
+  assert.match(f.did('chat.update')[0][1].text, /<@U5>/); assert.equal(st.done.C2.by, 'U5');
+});
+test('a manager nemo knows about but we didnt store can press, a stranger cant', async () => {
+  const f = fake(); const o = { nemo: nemoStub([], ['U7']) };
+  assert.equal(await answer(f.api, o, asked(), { channel: 'C2', user: 'U7', choice: 'keep', now: NOW, log: quiet }), 'keep');
+  const st = asked(); assert.equal(await answer(f.api, o, st, { channel: 'C2', user: 'U9', choice: 'drop', now: NOW, log: quiet }), null);
+  assert.ok(st.prompted.C2 && f.did('conversations.archive').length === 0);
+});
+test('archive button in the channel: edits first (cant after), renames, archives, dms the presser a restore button', async () => {
+  const f = fake(); const st = asked();
+  assert.equal(await answer(f.api, {}, st, { channel: 'C2', user: 'U5', choice: 'drop', now: NOW, log: quiet }), 'drop');
+  const order = f.calls.map((c) => c[0]);
+  assert.ok(order.indexOf('chat.update') < order.indexOf('conversations.archive'), 'edit happens before the channel is archived');
+  assert.equal(f.did('conversations.rename')[0][1].name, 'zzz-ripe'); assert.match(f.did('chat.update')[0][1].text, /<@U5> archived #ripe/);
+  const dm = f.did('chat.postMessage')[0][1]; assert.equal(dm.channel, 'DU5'); assert.ok(dm.blocks.includes(RESTORE_ID));
+  assert.equal(st.archived.C2.msgChannel, 'DU5'); assert.equal(st.done.C2.by, 'U5');
+});
+test('if the archive fails after the edit, the prompt is put back', async () => {
+  const f = fake({ failArchive: true }); const st = asked();
+  assert.equal(await answer(f.api, {}, st, { channel: 'C2', user: 'U1', choice: 'drop', now: NOW, log: quiet }), null);
+  assert.ok(st.prompted.C2); const last = f.did('chat.update').at(-1)[1]; assert.ok(last.blocks.includes(DROP_ID));
+});
+test('archive button on a dm prompt: edit puts the restore button right there', async () => {
+  const f = fake(); const st = asked(1, { msgChannel: 'D1' });
   await answer(f.api, {}, st, { channel: 'C2', user: 'U1', choice: 'drop', now: NOW, log: quiet });
-  assert.equal(f.did('conversations.rename')[0][1].name, 'zzz-ripe'); assert.equal(f.did('conversations.archive').length, 1); assert.equal(st.done.C2.result, 'archived');
-});
-test("someone else pressing the button does nothing", async () => {
-  const f = fake(); const st = asked();
-  assert.equal(await answer(f.api, {}, st, { channel: 'C2', user: 'U9', choice: 'drop', now: NOW, log: quiet }), null);
-  assert.equal(f.did('conversations.archive').length, 0); assert.ok(st.prompted.C2);
+  assert.ok(f.did('chat.update')[0][1].blocks.includes(RESTORE_ID)); assert.equal(st.archived.C2.msgChannel, 'D1'); assert.equal(f.did('chat.postMessage').length, 0);
 });
 test('a failed rename leaves the channel alone and still pending', async () => {
   const f = fake({ failRename: true }); const st = asked();
@@ -67,17 +113,23 @@ test('no answer inside the grace period: still waiting', async () => {
   const f = fake(); const st = asked(3);
   assert.deepEqual((await lifecycle(f.api, { apply: true }, st, NOW, quiet)).archived, []); assert.ok(st.prompted.C2);
 });
-test('no answer after the grace period: archived, and the creator is told', async () => {
+test('no answer after the grace period: archived, message says nobody answered, creator dmd', async () => {
   const f = fake(); const st = asked(8);
   const r = await lifecycle(f.api, { apply: true }, st, NOW, quiet);
-  assert.deepEqual(r.archived, ['ripe']); assert.match(f.did('chat.postMessage')[0][1].text, /didnt hear back/);
+  assert.deepEqual(r.archived, ['ripe']); assert.match(f.did('chat.update')[0][1].text, /nobody answered in 7 days/);
+  const dm = f.did('chat.postMessage')[0][1]; assert.equal(dm.channel, 'DU1'); assert.ok(dm.blocks.includes(RESTORE_ID)); assert.doesNotMatch(dm.text, /you archived/);
+  assert.equal(st.done.C2.by, 'timeout'); assert.ok(st.archived.C2);
 });
 test('no answer but the channel is busy: kept', async () => {
-  const f = fake({ history: { C2: Array.from({ length: 25 }, (_, i) => ({ ts: String(i) })) } }); const st = asked(8);
+  const f = fake({ history: { C2: Array.from({ length: 25 }, (_, i) => ({ ts: String(i + 5) })) } }); const st = asked(8);
   const r = await lifecycle(f.api, { apply: true, keepActive: 20 }, st, NOW, quiet);
   assert.deepEqual(r.kept, ['ripe']); assert.equal(f.did('conversations.archive').length, 0); assert.equal(st.done.C2.result, 'kept-active');
 });
-test('prompt() is plain data', () => { assert.equal(prompt({ id: 'C1', name: 'x' }, 7).length, 2); });
+test('the prompt message itself is not counted as activity', async () => {
+  const f = fake({ history: { C2: [{ ts: '1' }, ...Array.from({ length: 5 }, (_, i) => ({ ts: String(i + 5) }))] } }); const st = asked(8);
+  assert.deepEqual((await lifecycle(f.api, { apply: true, keepActive: 6 }, st, NOW, quiet)).kept, []);
+});
+test('prompt() is plain data', () => { assert.equal(prompt({ id: 'C1', name: 'x' }, 7, ['U1']).length, 2); assert.match(promptText({ id: 'C1', name: 'x' }, 7, ['U1', 'U2']), /<@U1> <@U2>/); });
 
 test('socket message: acks, then a click from the creator archives and saves state', async () => {
   const f = fake(); const sent = []; let saved = null; const st = asked();
@@ -97,22 +149,18 @@ test('socket message: disconnect closes', async () => {
   let closed = false; await handleEnvelope({ type: 'disconnect' }, () => {}, () => { closed = true; }, fake().api, {}, () => ({}), () => {}); assert.ok(closed);
 });
 
-const gone = () => ({ prompted: {}, done: {}, archived: { C2: { name: 'ripe', zzz: 'zzz-ripe', creator: 'U1', dm: 'D1', ts: '1' } } });
-test('archive notices carry a bring-it-back button (button answer and no-answer paths)', async () => {
-  const f = fake(); const st = asked(); await answer(f.api, {}, st, { channel: 'C2', user: 'U1', choice: 'drop', now: NOW, log: quiet });
-  assert.ok(JSON.stringify(JSON.parse(f.did('chat.update')[0][1].blocks)).includes(RESTORE_ID)); assert.equal(st.archived.C2.zzz, 'zzz-ripe');
-  const g = fake(); const s2 = asked(8); await lifecycle(g.api, { apply: true }, s2, NOW, quiet);
-  assert.ok(g.did('chat.postMessage')[0][1].blocks.includes(RESTORE_ID)); assert.ok(s2.archived.C2);
-});
-test('the creator can bring it back: unarchived, old name restored, message updated', async () => {
+const gone = () => ({ prompted: {}, done: {}, archived: { C2: { name: 'ripe', zzz: 'zzz-ripe', creator: 'U1', managers: ['U5'], msgChannel: 'D1', ts: '1' } } });
+test('the creator can bring it back: unarchived, old name restored, who did it is named in the dm and the channel', async () => {
   const f = fake(); const st = gone();
   assert.equal(await restore(f.api, {}, st, { channel: 'C2', user: 'U1', now: NOW, log: quiet }), 'restore');
-  assert.equal(f.did('conversations.rename')[0][1].name, 'ripe'); assert.match(f.did('chat.update')[0][1].text, /its back/);
-  assert.equal(st.done.C2.result, 'restored'); assert.ok(!st.archived.C2);
+  assert.equal(f.did('conversations.rename')[0][1].name, 'ripe'); assert.match(f.did('chat.update')[0][1].text, /<@U1> brought <#C2> back/);
+  assert.equal(f.did('chat.postMessage')[0][1].channel, 'C2', 'announced in the channel');
+  assert.equal(st.done.C2.result, 'restored'); assert.equal(st.done.C2.by, 'U1'); assert.ok(!st.archived.C2);
 });
-test('only the creator can bring it back', async () => {
+test('a manager can bring it back, a stranger cant', async () => {
   const f = fake(); const st = gone();
   assert.equal(await restore(f.api, {}, st, { channel: 'C2', user: 'U9', log: quiet }), null); assert.equal(f.did('conversations.unarchive').length, 0); assert.ok(st.archived.C2);
+  assert.equal(await restore(f.api, {}, st, { channel: 'C2', user: 'U5', log: quiet }), 'restore');
 });
 test('if the bot cant unarchive it falls back to the admin token', async () => {
   const f = fake({ failUnarchive: true }); const adminCalls = [];
@@ -141,3 +189,13 @@ test('socket message: restore click from the creator', async () => {
   assert.equal(saved.done.C2.result, 'restored');
 });
 test('withRestore is a section plus one button', () => { assert.equal(withRestore('x', 'C1')[1].elements.length, 1); });
+
+test('nemo client: no config is null, parses managers in a few shapes, errors mean "dont know"', async () => {
+  assert.equal(makeNemo('', ''), null);
+  const mk = (body, ok = true) => makeNemo('https://n.test/', 'nemo_live_x', async (u, i) => { mk.seen = [u, i.headers.Authorization]; return { ok, json: async () => body }; });
+  assert.deepEqual(await mk(['U1', 'U2']).managers('C1'), ['U1', 'U2']);
+  assert.deepEqual(await mk({ managers: [{ user_id: 'U3' }, { slack_id: 'U4' }, 'U5'] }).managers('C1'), ['U3', 'U4', 'U5']);
+  assert.equal(await mk({ nope: 1 }).managers('C1'), null); assert.equal(await mk({}, false).managers('C1'), null);
+  assert.equal(await mk({ is_manager: true }).isManager('C1', 'U1'), true); assert.equal(mk.seen[0], 'https://n.test/api/v1/channels/C1/managers/U1'); assert.equal(mk.seen[1], 'Bearer nemo_live_x');
+  assert.equal(await makeNemo('https://n.test', 'k', async () => { throw new Error('down'); }).isManager('C1', 'U1'), null);
+});

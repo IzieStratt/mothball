@@ -1,37 +1,48 @@
 #!/usr/bin/env node
-// asks a channel's creator "still want this?" about a month in, with two buttons. keep = stays.
-// archive, or no answer for a week = renamed zzz-<name> and archived (nothing gets deleted).
+// asks "still want this channel?" about a month in. it posts in the channel itself, pings the creator and the channel
+// managers, and has two buttons. keep = stays. archive, or nobody pressing anything for a week = renamed zzz-<name> and
+// archived (nothing gets deleted). whoever presses gets named in the message, so you can see who did it.
+// if the bot cant post in the channel (posting is restricted, etc) it dms the creator instead.
 //
 //   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply]            one pass (cron it daily): sends prompts, archives the unanswered
 //   SLACK_TOKEN=xoxb-... SLACK_APP_TOKEN=xapp-... node lifecycle.mjs serve   listens for button clicks (socket mode) and does a pass every hour
 //
-// the archive notices (here and from mothball's --notify) have a bring-it-back button the creator can press; set SLACK_ADMIN_TOKEN if the bot cant unarchive on its own
+// optional: NEMO_API_URL + NEMO_API_KEY (see nemo.mjs) to find the channel managers, SLACK_ADMIN_TOKEN (admin user token) to
+// check a channels posting rules and to unarchive when the bot cant. without nemo only the creator is pinged and can press.
 // flags: --days 30  --grace 7  --keep-active 20  --state lifecycle-state.json
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { nemo as makeNemo } from './nemo.mjs';
 
 const DAY = 86400;
 export const KEEP_ID = 'lifecycle_keep', DROP_ID = 'lifecycle_drop', RESTORE_ID = 'lifecycle_restore';
 
-export const prompt = (c, grace) => [
-  { type: 'section', text: { type: 'mrkdwn', text: `hey, <#${c.id}> is about a month old now. you still want it?\nif you dont press anything it gets archived in ${grace} days (renamed zzz-${c.name}, nothing gets deleted and an admin can bring it back)` } },
+const uniq = (a) => [...new Set(a.filter(Boolean))];
+const ping = (users) => users.map((u) => `<@${u}>`).join(' ');
+const plain = (text) => [{ type: 'section', text: { type: 'mrkdwn', text } }];
+
+export const promptText = (c, grace, who = []) =>
+  `${who.length ? `hey ${ping(who)}, ` : 'hey, '}<#${c.id}> is about a month old now. you still want it?\nif nobody presses anything it gets archived in ${grace} days (renamed zzz-${c.name}, nothing gets deleted and it can be brought back). the creator or a channel manager can answer`;
+export const prompt = (c, grace, who = []) => [
+  ...plain(promptText(c, grace, who)),
   { type: 'actions', elements: [
     { type: 'button', style: 'primary', action_id: KEEP_ID, value: c.id, text: { type: 'plain_text', text: ':yesyes: keep it', emoji: true } },
     { type: 'button', style: 'danger', action_id: DROP_ID, value: c.id, text: { type: 'plain_text', text: ':no-no: archive it', emoji: true } },
   ] },
 ];
 export const withRestore = (text, id) => [
-  { type: 'section', text: { type: 'mrkdwn', text } },
+  ...plain(text),
   { type: 'actions', elements: [{ type: 'button', style: 'primary', action_id: RESTORE_ID, value: id, text: { type: 'plain_text', text: ':neocat: bring it back', emoji: true } }] },
 ];
 const say = {
-  restored: (id) => `its back :yesyes: <#${id}>`,
-  restoredZzz: (id, zzz) => `its back <#${id}> but i couldnt put the old name back so its still called ${zzz}, rename it urself or ask an admin`,
-  cantRestore: (why) => `couldnt bring it back (${why}), ask an admin and they can`,
+  kept: (id, by) => `<@${by}> said keep it, so <#${id}> stays :yesyes:`,
+  archivedBy: (name, zzz, by) => `<@${by}> archived #${name}. its called ${zzz} now and nothing got deleted`,
+  timedOut: (name, zzz, grace) => `nobody answered in ${grace} days so #${name} got archived (${zzz} now). nothing got deleted`,
+  youArchived: (name, zzz) => `you archived #${name} (${zzz} now, nothing got deleted). changed ur mind? press the button`,
   mothballed: (name, zzz, months) => `hey, i archived #${name} cause nobody said anything in it for ${months} months (its called ${zzz} now, nothing got deleted). if you still want it press the button and its back`,
-  kept: (id) => `ok keeping <#${id}> :yesyes:`,
-  archived: (name, zzz) => `ok, archived #${name}. its called ${zzz} now and nothing got deleted. changed ur mind? press the button`,
-  expired: (name, zzz) => `didnt hear back so i archived #${name} (${zzz} now). nothing got deleted, press the button if you want it back`,
+  restored: (id, by) => `<@${by}> brought <#${id}> back :yesyes:`,
+  restoredZzz: (id, by, zzz) => `<@${by}> brought <#${id}> back but i couldnt put the old name back so its still called ${zzz}, rename it urself`,
+  cantRestore: (why) => `couldnt bring it back (${why}), ask an admin and they can`,
 };
 
 async function archive(api, id, name, team, log) {
@@ -42,55 +53,102 @@ async function archive(api, id, name, team, log) {
   if (!ar.ok) { log(`  archive failed for #${name}: ${ar.error}`); return null; }
   return zzz;
 }
+const edit = (api, rec, text, blocks) => api('chat.update', { channel: rec.msgChannel, ts: rec.ts, text, blocks: JSON.stringify(blocks || plain(text)) });
 
-// someone pressed a button on a prompt. returns what happened (or null if it wasn't theirs to press)
-export async function answer(api, o, state, { channel, user, choice, now = Date.now() / 1000, log = console.log }) {
-  const p = state.prompted?.[channel];
-  if (!p || p.creator !== user) return null;
-  let text;
-  if (choice === 'keep') { state.done[channel] = { name: p.name, result: 'kept', at: now }; text = say.kept(channel); }
-  else {
-    log(`archive #${p.name} (creator said no)`);
-    const zzz = await archive(api, channel, p.name, o.team, log); if (!zzz) return null;
-    state.done[channel] = { name: p.name, result: 'archived', at: now }; text = say.archived(p.name, zzz);
-  }
-  delete state.prompted[channel];
-  let blocks = [{ type: 'section', text: { type: 'mrkdwn', text } }];
-  if (choice !== 'keep') { state.archived ??= {}; state.archived[channel] = { name: p.name, zzz: ('zzz-' + p.name).slice(0, 80), creator: p.creator, dm: p.dm, ts: p.ts }; blocks = withRestore(text, channel); }
-  await api('chat.update', { channel: p.dm, ts: p.ts, text, blocks: JSON.stringify(blocks) });
-  return choice;
+// who may press a button: the creator, anyone we already know is a manager, or anyone nemo says is one
+async function canAnswer(o, id, rec, user) {
+  if (user === rec.creator || rec.managers?.includes(user)) return true;
+  try { return (await o.nemo?.isManager?.(id, user)) === true; } catch { return false; }
 }
 
-// bring a channel back: unarchive (bot first, then the admin token if there is one), put the old name back
+// archive in the right order. a message in a channel cant be edited once the channel is archived, so for those we edit first
+// and put the prompt back if the archive then fails. the "bring it back" button goes to a DM, since buttons in an archived channel are dead
+async function archiveFlow(api, o, state, id, p, { by, text, now, log }) {
+  const inChannel = p.msgChannel === id, zzz = ('zzz-' + p.name).slice(0, 80);
+  const finalText = text(zzz);
+  if (inChannel) await edit(api, p, finalText);
+  if (!(await archive(api, id, p.name, o.team, log))) {
+    if (inChannel) await edit(api, p, promptText({ id, name: p.name }, o.grace ?? 7, [p.creator, ...(p.managers || [])]), prompt({ id, name: p.name }, o.grace ?? 7, uniq([p.creator, ...(p.managers || [])])));
+    return null;
+  }
+  state.done[id] = { name: p.name, result: 'archived', by: by || 'timeout', at: now }; delete state.prompted[id];
+  state.archived ??= {};
+  if (inChannel) await notifyArchived(api, o, state, { id, name: p.name, zzz, creator: p.creator, managers: p.managers, to: by || p.creator, text: by ? say.youArchived(p.name, zzz) : say.timedOut(p.name, zzz, o.grace ?? 7) + '. press the button if you want it back' });
+  else { state.archived[id] = { name: p.name, zzz, creator: p.creator, managers: p.managers, msgChannel: p.msgChannel, ts: p.ts }; await edit(api, p, finalText, withRestore(finalText, id)); }
+  return zzz;
+}
+
+// someone pressed a button on a prompt. returns what happened (null if it wasnt theirs to press, or it failed)
+export async function answer(api, o, state, { channel, user, choice, now = Date.now() / 1000, log = console.log }) {
+  const p = state.prompted?.[channel];
+  if (!p || !(await canAnswer(o, channel, p, user))) return null;
+  if (choice === 'keep') {
+    state.done[channel] = { name: p.name, result: 'kept', by: user, at: now }; delete state.prompted[channel];
+    await edit(api, p, say.kept(channel, user)); return 'keep';
+  }
+  log(`archive #${p.name} (${user} said archive)`);
+  return (await archiveFlow(api, o, state, channel, p, { by: user, text: (zzz) => say.archivedBy(p.name, zzz, user), now, log })) ? 'drop' : null;
+}
+
+// bring a channel back: unarchive (bot first, then the admin token if there is one), put the old name back, say who did it
 export async function restore(api, o, state, { channel, user, now = Date.now() / 1000, log = console.log }) {
   const a = state.archived?.[channel];
-  if (!a || a.creator !== user) return null;
+  if (!a || !(await canAnswer(o, channel, a, user))) return null;
   const t = o.team ? { team_id: o.team } : {};
-  const edit = (text, blocks) => api('chat.update', { channel: a.dm, ts: a.ts, text, blocks: JSON.stringify(blocks || [{ type: 'section', text: { type: 'mrkdwn', text } }]) });
   let u = await api('conversations.unarchive', { channel, ...t });
   if (!u.ok && o.adminApi) u = await o.adminApi('admin.conversations.unarchive', { channel_id: channel });
-  if (!u.ok) { log(`restore #${a.name} failed: ${u.error}`); await edit(say.cantRestore(u.error), withRestore(say.cantRestore(u.error), channel)); return null; }
+  if (!u.ok) { log(`restore #${a.name} failed: ${u.error}`); const m = say.cantRestore(u.error); await edit(api, a, m, withRestore(m, channel)); return null; }
   const rn = await api('conversations.rename', { channel, name: a.name, ...t });
   log(`restored #${a.name}` + (rn.ok ? '' : ` (rename failed: ${rn.error})`));
-  await edit(rn.ok ? say.restored(channel) : say.restoredZzz(channel, a.zzz));
-  delete state.archived[channel]; state.done ??= {}; state.done[channel] = { name: a.name, result: 'restored', at: now };
+  const text = rn.ok ? say.restored(channel, user) : say.restoredZzz(channel, user, a.zzz);
+  await edit(api, a, text);
+  await api('chat.postMessage', { channel, text }); // in the channel itself, so everyone can see who brought it back
+  delete state.archived[channel]; state.done ??= {}; state.done[channel] = { name: a.name, result: 'restored', by: user, at: now };
   return 'restore';
 }
 
-// tell a creator their channel got archived, with a bring-it-back button (used by mothball too)
-export async function notifyArchived(api, o, state, { id, name, zzz, creator, months }) {
+// dm someone that a channel got archived, with a bring-it-back button (mothball.mjs --notify uses this too)
+export async function notifyArchived(api, o, state, { id, name, zzz, creator, managers = [], months, to = creator, text }) {
   const t = o.team ? { team_id: o.team } : {};
-  const dm = await api('conversations.open', { users: creator, ...t }); if (!dm.ok) return false;
-  const text = say.mothballed(name, zzz, months);
-  const m = await api('chat.postMessage', { channel: dm.channel.id, text, blocks: JSON.stringify(withRestore(text, id)) }); if (!m.ok) return false;
-  state.archived ??= {}; state.archived[id] = { name, zzz, creator, dm: dm.channel.id, ts: m.ts };
+  const dm = await api('conversations.open', { users: to, ...t }); if (!dm.ok) return false;
+  const msg = text || say.mothballed(name, zzz, months);
+  const m = await api('chat.postMessage', { channel: dm.channel.id, text: msg, blocks: JSON.stringify(withRestore(msg, id)) }); if (!m.ok) return false;
+  state.archived ??= {}; state.archived[id] = { name, zzz, creator, managers, msgChannel: dm.channel.id, ts: m.ts };
   return true;
 }
 export const loadState = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 export const saveState = (file, s) => writeFileSync(file, JSON.stringify(s, null, 1));
 
+// posting rules: the bot cant see them (conversations.info has nothing for it), but an admin token can
+async function postingRestricted(o, id) {
+  if (!o.adminApi) return false;
+  const r = await o.adminApi('admin.conversations.getConversationPrefs', { channel_id: id });
+  const w = r.ok && r.prefs?.who_can_post;
+  return !!(w && ((w.type || []).length || (w.user || []).length));
+}
+
+// ask in the channel (pinging creator + managers); if it cant post there, dm the creator
+async function ask(api, o, state, c, now, log) {
+  const t = o.team ? { team_id: o.team } : {};
+  const managers = uniq((await o.nemo?.managers?.(c.id).catch?.(() => null)) || []);
+  const who = uniq([c.creator, ...managers]);
+  const rec = { name: c.name, creator: c.creator, managers, promptedAt: now };
+  if (!(await postingRestricted(o, c.id))) {
+    await api('conversations.join', { channel: c.id, ...t }); // the bot has to be in a channel to post there
+    const m = await api('chat.postMessage', { channel: c.id, text: promptText(c, o.grace ?? 7, who), blocks: JSON.stringify(prompt(c, o.grace ?? 7, who)) });
+    if (m.ok) return Object.assign(rec, { msgChannel: c.id, ts: m.ts });
+    log(`  cant post in #${c.name} (${m.error}), dming the creator instead`);
+  } else log(`  posting is restricted in #${c.name}, dming the creator instead`);
+  const dm = await api('conversations.open', { users: c.creator, ...t });
+  if (!dm.ok) { log('  cant dm the creator: ' + dm.error); return null; }
+  const m = await api('chat.postMessage', { channel: dm.channel.id, text: promptText(c, o.grace ?? 7), blocks: JSON.stringify(prompt(c, o.grace ?? 7)) });
+  if (!m.ok) { log('  dm failed: ' + m.error); return null; }
+  return Object.assign(rec, { msgChannel: dm.channel.id, ts: m.ts });
+}
+
 export async function lifecycle(api, o, state, now = Date.now() / 1000, log = console.log) {
   const { days = 30, grace = 7, keepActive = 20, apply = false, team } = o;
+  o = { ...o, grace };
   const t = team ? { team_id: team } : {};
   state.prompted ??= {}; state.done ??= {};
   const out = { prompted: [], kept: [], archived: [], skipped: [] };
@@ -98,21 +156,19 @@ export async function lifecycle(api, o, state, now = Date.now() / 1000, log = co
   // 1. anything we asked a while ago that nobody answered
   for (const [id, p] of Object.entries(state.prompted)) {
     if (now - p.promptedAt < grace * DAY) continue;
-    if (keepActive > 0) { // no answer, but if people are clearly using it, leave it be
+    if (keepActive > 0) { // nobody answered, but if people are clearly using it, leave it be
       const h = await api('conversations.history', { channel: id, oldest: String(now - 14 * DAY), limit: '200' });
-      const real = (h.messages || []).filter((m) => !m.subtype);
+      const real = (h.messages || []).filter((m) => !m.subtype && m.ts !== p.ts);
       if (real.length >= keepActive) {
-        log(`keep   #${p.name} (no answer, but ${real.length} messages in 14 days)`);
-        state.done[id] = { name: p.name, result: 'kept-active', at: now }; delete state.prompted[id]; out.kept.push(p.name); continue;
+        log(`keep   #${p.name} (nobody answered, but ${real.length} messages in 14 days)`);
+        state.done[id] = { name: p.name, result: 'kept-active', at: now }; delete state.prompted[id]; out.kept.push(p.name);
+        if (apply) await edit(api, p, `nobody answered but people are using <#${id}>, so it stays`);
+        continue;
       }
     }
-    log(`archive #${p.name} (no answer in ${grace} days)`);
+    log(`archive #${p.name} (nobody answered in ${grace} days)`);
     if (apply) {
-      const zzz = await archive(api, id, p.name, team, log); if (!zzz) { out.skipped.push(p.name); continue; }
-      state.done[id] = { name: p.name, result: 'archived', at: now }; delete state.prompted[id];
-      const t = say.expired(p.name, zzz);
-      const m = await api('chat.postMessage', { channel: p.dm, text: t, blocks: JSON.stringify(withRestore(t, id)) });
-      state.archived ??= {}; state.archived[id] = { name: p.name, zzz, creator: p.creator, dm: p.dm, ts: m.ts };
+      if (!(await archiveFlow(api, o, state, id, p, { by: null, text: (zzz) => say.timedOut(p.name, zzz, grace), now, log }))) { out.skipped.push(p.name); continue; }
     }
     out.archived.push(p.name);
   }
@@ -125,29 +181,17 @@ export async function lifecycle(api, o, state, now = Date.now() / 1000, log = co
     for (const c of j.channels) {
       const age = now - c.created;
       if (c.is_general || age < days * DAY || age >= (days + 14) * DAY || state.prompted[c.id] || state.done[c.id] || !c.creator) continue;
-      log(`prompt #${c.name} -> ${c.creator} (${Math.floor(age / DAY)} days old)`);
+      log(`prompt #${c.name} (${Math.floor(age / DAY)} days old, made by ${c.creator})`);
       if (apply) {
-        const dm = await api('conversations.open', { users: c.creator, ...t });
-        if (!dm.ok) { log('  cant dm the creator: ' + dm.error); out.skipped.push(c.name); continue; }
-        const blocks = prompt(c, grace);
-        const msg = await api('chat.postMessage', { channel: dm.channel.id, text: `is <#${c.id}> still wanted? (a month old now)`, blocks: JSON.stringify(blocks) });
-        if (!msg.ok) { log('  dm failed: ' + msg.error); out.skipped.push(c.name); continue; }
-        state.prompted[c.id] = { name: c.name, creator: c.creator, dm: dm.channel.id, ts: msg.ts, promptedAt: now };
+        const rec = await ask(api, o, state, c, now, log);
+        if (!rec) { out.skipped.push(c.name); continue; }
+        state.prompted[c.id] = rec;
       }
       out.prompted.push(c.name);
     }
     cursor = j.response_metadata?.next_cursor;
   } while (cursor);
   return out;
-}
-
-// ---- cli ----
-const flagOf = (a) => (n, d) => { const i = a.indexOf(n); return i < 0 ? d : a[i + 1]; };
-function makeApi(token) {
-  return async (m, p) => { for (;;) {
-    const r = await fetch('https://slack.com/api/' + m, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: new URLSearchParams(p) });
-    if (r.status === 429) { await new Promise((s) => setTimeout(s, (Number(r.headers.get('retry-after')) || 5) * 1000)); continue; }
-    return r.json(); } };
 }
 
 // one socket mode message. acks first (slack wants it fast), then acts on button clicks
@@ -160,6 +204,15 @@ export async function handleEnvelope(m, send, close, api, o, load, save) {
   const st = load(), who = { channel: a.value, user: pl.user.id };
   const r = a.action_id === RESTORE_ID ? await restore(api, o, st, who) : await answer(api, o, st, { ...who, choice: a.action_id === KEEP_ID ? 'keep' : 'drop' });
   if (r) save(st);
+}
+
+// ---- cli ----
+const flagOf = (a) => (n, d) => { const i = a.indexOf(n); return i < 0 ? d : a[i + 1]; };
+function makeApi(token) {
+  return async (m, p) => { for (;;) {
+    const r = await fetch('https://slack.com/api/' + m, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: new URLSearchParams(p) });
+    if (r.status === 429) { await new Promise((s) => setTimeout(s, (Number(r.headers.get('retry-after')) || 5) * 1000)); continue; }
+    return r.json(); } };
 }
 
 // socket mode with no dependencies (node has WebSocket built in)
@@ -185,12 +238,12 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2), flag = flagOf(a);
   const token = process.env.SLACK_TOKEN; if (!token) { console.error('SLACK_TOKEN required'); process.exit(1); }
   const api = makeApi(token), file = flag('--state', 'lifecycle-state.json');
-  const load = () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
-  const save = (s) => writeFileSync(file, JSON.stringify(s, null, 1));
-  const o = { team: flag('--team'), days: +flag('--days', 30), grace: +flag('--grace', 7), keepActive: +flag('--keep-active', 20) };
+  const load = () => loadState(file), save = (s) => saveState(file, s);
+  const o = { team: flag('--team'), days: +flag('--days', 30), grace: +flag('--grace', 7), keepActive: +flag('--keep-active', 20),
+    nemo: makeNemo(process.env.NEMO_API_URL, process.env.NEMO_API_KEY), adminApi: process.env.SLACK_ADMIN_TOKEN ? makeApi(process.env.SLACK_ADMIN_TOKEN) : undefined };
   if (a.includes('serve')) {
     const app = process.env.SLACK_APP_TOKEN; if (!app) { console.error('SLACK_APP_TOKEN (xapp-, connections:write) required for serve'); process.exit(1); }
-    await serve(api, process.env.SLACK_ADMIN_TOKEN ? { ...o, adminApi: makeApi(process.env.SLACK_ADMIN_TOKEN) } : o, load, save, app);
+    await serve(api, o, load, save, app);
   } else {
     const apply = a.includes('--apply'), st = load();
     console.log(apply ? 'APPLY' : 'DRY RUN');
