@@ -2,13 +2,13 @@
 // asks "still want this channel?" about a month in. it posts in the channel itself, pings the creator and the channel
 // managers, and has two buttons. keep = stays. archive, or nobody pressing anything for a week = renamed zzz-<name> and
 // archived (nothing gets deleted). whoever presses gets named in the message, so you can see who did it.
-// if the bot cant post in the channel (posting is restricted, etc) it group-dms the creator and managers instead (creator first, max 8).
+// if the bot cant post in the channel (conversations.info says posting is restricted) it group-dms the creator and managers instead (creator first, max 8).
 //
 //   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply]            one pass (cron it daily): sends prompts, archives the unanswered
 //   SLACK_TOKEN=xoxb-... SLACK_APP_TOKEN=xapp-... node lifecycle.mjs serve   listens for button clicks (socket mode) and does a pass every hour
 //
 // optional: NEMO_API_URL + NEMO_API_KEY (see nemo.mjs) to find the channel managers, SLACK_ADMIN_TOKEN (admin user token) to
-// check a channels posting rules and to unarchive when the bot cant. without nemo only the creator is pinged and can press.
+// unarchive when the bot cant. without nemo only the creator is pinged and can press.
 // flags: --days 30  --grace 7  --keep-active 20  --state lifecycle-state.json
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -121,13 +121,13 @@ export async function notifyArchived(api, o, state, { id, name, zzz, creator, ma
 export const loadState = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 export const saveState = (file, s) => writeFileSync(file, JSON.stringify(s, null, 1));
 
-// posting rules: the bot cant see them (conversations.info has nothing for it), but an admin token can
-async function postingRestricted(o, id) {
-  if (!o.adminApi) return false;
-  const r = await o.adminApi('admin.conversations.getConversationPrefs', { channel_id: id });
-  const w = r.ok && r.prefs?.who_can_post;
+// posting rules. a bot can post anywhere, restricted or not, so trying tells us nothing. but conversations.info (bot token, no
+// admin needed) lists them: properties.posting_restricted_to = { type: ['admin'], user: [...] } when posting is limited
+export const postingRestricted = async (api, id, t = {}) => {
+  const r = await api('conversations.info', { channel: id, ...t });
+  const w = r.ok && r.channel?.properties?.posting_restricted_to;
   return !!(w && ((w.type || []).length || (w.user || []).length));
-}
+};
 
 // ask in the channel (pinging creator + managers); if it cant post there, dm the creator
 async function ask(api, o, state, c, now, log) {
@@ -135,7 +135,7 @@ async function ask(api, o, state, c, now, log) {
   const managers = uniq((await o.nemo?.managers?.(c.id).catch?.(() => null)) || []);
   const who = uniq([c.creator, ...managers]);
   const rec = { name: c.name, creator: c.creator, managers, promptedAt: now };
-  if (!(await postingRestricted(o, c.id))) {
+  if (!(await postingRestricted(api, c.id, t))) {
     await api('conversations.join', { channel: c.id, ...t }); // the bot has to be in a channel to post there
     const m = await api('chat.postMessage', { channel: c.id, text: promptText(c, o.grace ?? 7, who), blocks: JSON.stringify(prompt(c, o.grace ?? 7, who)) });
     if (m.ok) return Object.assign(rec, { msgChannel: c.id, ts: m.ts });

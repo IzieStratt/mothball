@@ -4,9 +4,10 @@ import { lifecycle, answer, prompt, promptText, handleEnvelope, restore, notifyA
 import { nemo as makeNemo } from '../nemo.mjs';
 const DAY = 86400, NOW = 2_000_000_000, quiet = () => {};
 
-function fake({ channels = [], history = {}, failRename = false, failUnarchive = false, failArchive = false, failPost = false } = {}) {
+function fake({ channels = [], history = {}, failRename = false, failUnarchive = false, failArchive = false, failPost = false, restricted = false } = {}) {
   const calls = [];
   const api = async (m, p) => { calls.push([m, p]);
+    if (m === 'conversations.info') return { ok: true, channel: { properties: restricted ? { posting_restricted_to: { type: ['admin'], user: ['U9'] }, threads_restricted_to: { type: ['ra'] } } : {} } };
     if (m === 'conversations.list') return { ok: true, channels };
     if (m === 'conversations.open') return { ok: true, channel: { id: 'D' + p.users } };
     if (m === 'chat.postMessage') return failPost && p.channel.startsWith('C') ? { ok: false, error: 'restricted_action' } : { ok: true, ts: '111.1' };
@@ -62,12 +63,14 @@ test('timeout notice goes to the same group dm', async () => {
   const f = fake(); await lifecycle(f.api, { apply: true }, asked(8), NOW, quiet);
   assert.equal(f.did('conversations.open')[0][1].users, 'U1,U5');
 });
-test('posting is restricted (admin token says so): goes straight to the dm', async () => {
-  const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {}; const seen = [];
-  const adminApi = async (m, p) => { seen.push(m); return { ok: true, prefs: { who_can_post: { type: ['admin'], user: [] } } }; };
-  await lifecycle(f.api, { apply: true, adminApi }, st, NOW, quiet);
-  assert.deepEqual(seen, ['admin.conversations.getConversationPrefs']); assert.equal(f.did('conversations.join').length, 0);
-  assert.equal(st.prompted.C2.msgChannel, 'DU1');
+test('posting is restricted (conversations.info says so): the bot doesnt post or join, goes straight to the group dm', async () => {
+  const f = fake({ channels: [ch('C2', 'ripe', 31)], restricted: true }); const st = {};
+  await lifecycle(f.api, { apply: true }, st, NOW, quiet);
+  assert.equal(f.did('conversations.join').length, 0); assert.equal(st.prompted.C2.msgChannel, 'DU1'); assert.ok(f.did('chat.postMessage').every((c) => c[1].channel === 'DU1'));
+});
+test('an unrestricted channel (empty properties) gets the channel post', async () => {
+  const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {};
+  await lifecycle(f.api, { apply: true }, st, NOW, quiet); assert.equal(st.prompted.C2.msgChannel, 'C2');
 });
 test('dry run sends and records nothing', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {};
