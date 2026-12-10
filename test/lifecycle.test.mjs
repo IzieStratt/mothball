@@ -129,7 +129,7 @@ test('no answer after the grace period: archived, message says nobody answered, 
   const f = fake(); const st = asked(8);
   const r = await lifecycle(f.api, { apply: true }, st, NOW, quiet);
   assert.deepEqual(r.archived, ['ripe']); assert.match(f.did('chat.update')[0][1].text, /nobody answered in 7 days/);
-  const dm = f.did('chat.postMessage')[0][1]; assert.equal(dm.channel, 'DU1'); assert.ok(dm.blocks.includes(RESTORE_ID)); assert.doesNotMatch(dm.text, /you archived/);
+  const dm = f.did('chat.postMessage')[0][1]; assert.equal(dm.channel, 'DU1,U5'); assert.ok(dm.blocks.includes(RESTORE_ID)); assert.doesNotMatch(dm.text, /you archived/);
   assert.equal(st.done.C2.by, 'timeout'); assert.ok(st.archived.C2);
 });
 test('no answer but the channel is busy: kept', async () => {
