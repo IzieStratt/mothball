@@ -235,7 +235,7 @@ async function serve(api, o, load, save, appToken) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2), flag = flagOf(a);
   const token = process.env.SLACK_TOKEN; if (!token) { console.error('SLACK_TOKEN required'); process.exit(1); }
   const api = makeApi(token), file = flag('--state', 'lifecycle-state.json');
