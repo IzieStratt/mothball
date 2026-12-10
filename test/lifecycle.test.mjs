@@ -190,7 +190,7 @@ test('no admin token and the bot cant: says so, keeps the button', async () => {
 });
 test('name taken on the way back: still restored, told its still zzz-', async () => {
   const f = fake({ failRename: true }); const st = gone();
-  assert.equal(await restore(f.api, {}, st, { channel: 'C2', user: 'U1', log: quiet }), 'restore'); assert.match(f.did('chat.update')[0][1].text, /still called zzz-ripe/);
+  assert.equal(await restore(f.api, {}, st, { channel: 'C2', user: 'U1', log: quiet }), 'restore'); assert.match(f.did('chat.update')[0][1].text, /still called `zzz-ripe`/);
 });
 test('mothball notice: dms the creator with the button and records it', async () => {
   const f = fake(); const st = {};
