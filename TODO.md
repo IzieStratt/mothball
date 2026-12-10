@@ -6,7 +6,7 @@
 - show something for `elsewhere` results besides a bare name and member count, and a few near matches when there are only one or two hits
 
 ## to do before it's really live
-- reinstall the slack app so it picks up `im:write`, socket mode and interactivity, then make an app-level token (`xapp-…`, `connections:write`) and run `lifecycle.mjs serve`
+- make an app-level token for the app (`xapp-…`, `connections:write`) and run `lifecycle.mjs serve` (the app is already reinstalled with `im:write`, socket mode and interactivity)
 - run the creator check-in for real once (dm, both buttons, bring it back) and see if the bot can unarchive on its own or needs `SLACK_ADMIN_TOKEN`
 - real hca login test, signed in on a fresh browser
 - schedule `index/activity.mjs` and `index/build.mjs --refresh` plus a redeploy so the page doesn't go stale
