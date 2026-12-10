@@ -2,7 +2,7 @@
 // asks "still want this channel?" about a month in. it posts in the channel itself, pings the creator and the channel
 // managers, and has two buttons. keep = stays. archive, or nobody pressing anything for a week = renamed zzz-<name> and
 // archived (nothing gets deleted). whoever presses gets named in the message, so you can see who did it.
-// if the bot cant post in the channel (posting is restricted, etc) it dms the creator instead.
+// if the bot cant post in the channel (posting is restricted, etc) it group-dms the creator and managers instead (creator first, max 8).
 //
 //   SLACK_TOKEN=xoxb-... node lifecycle.mjs --team T... [--apply]            one pass (cron it daily): sends prompts, archives the unanswered
 //   SLACK_TOKEN=xoxb-... SLACK_APP_TOKEN=xapp-... node lifecycle.mjs serve   listens for button clicks (socket mode) and does a pass every hour
@@ -18,6 +18,8 @@ const DAY = 86400;
 export const KEEP_ID = 'lifecycle_keep', DROP_ID = 'lifecycle_drop', RESTORE_ID = 'lifecycle_restore';
 
 const uniq = (a) => [...new Set(a.filter(Boolean))];
+// a group dm holds at most 8 people besides the bot, so the creator goes first and the managers fill the rest
+export const dmUsers = (creator, managers = []) => uniq([creator, ...managers]).slice(0, 8).join(',');
 const ping = (users) => users.map((u) => `<@${u}>`).join(' ');
 const plain = (text) => [{ type: 'section', text: { type: 'mrkdwn', text } }];
 
@@ -73,7 +75,7 @@ async function archiveFlow(api, o, state, id, p, { by, text, now, log }) {
   }
   state.done[id] = { name: p.name, result: 'archived', by: by || 'timeout', at: now }; delete state.prompted[id];
   state.archived ??= {};
-  if (inChannel) await notifyArchived(api, o, state, { id, name: p.name, zzz, creator: p.creator, managers: p.managers, to: by || p.creator, text: by ? say.youArchived(p.name, zzz) : say.timedOut(p.name, zzz, o.grace ?? 7) + '. press the button if you want it back' });
+  if (inChannel) await notifyArchived(api, o, state, { id, name: p.name, zzz, creator: p.creator, managers: p.managers, to: by || dmUsers(p.creator, p.managers), text: by ? say.youArchived(p.name, zzz) : say.timedOut(p.name, zzz, o.grace ?? 7) + '. press the button if you want it back' });
   else { state.archived[id] = { name: p.name, zzz, creator: p.creator, managers: p.managers, msgChannel: p.msgChannel, ts: p.ts }; await edit(api, p, finalText, withRestore(finalText, id)); }
   return zzz;
 }
@@ -139,9 +141,9 @@ async function ask(api, o, state, c, now, log) {
     if (m.ok) return Object.assign(rec, { msgChannel: c.id, ts: m.ts });
     log(`  cant post in #${c.name} (${m.error}), dming the creator instead`);
   } else log(`  posting is restricted in #${c.name}, dming the creator instead`);
-  const dm = await api('conversations.open', { users: c.creator, ...t });
-  if (!dm.ok) { log('  cant dm the creator: ' + dm.error); return null; }
-  const m = await api('chat.postMessage', { channel: dm.channel.id, text: promptText(c, o.grace ?? 7), blocks: JSON.stringify(prompt(c, o.grace ?? 7)) });
+  const dm = await api('conversations.open', { users: dmUsers(c.creator, managers), ...t });
+  if (!dm.ok) { log('  cant dm them: ' + dm.error); return null; }
+  const m = await api('chat.postMessage', { channel: dm.channel.id, text: promptText(c, o.grace ?? 7, who), blocks: JSON.stringify(prompt(c, o.grace ?? 7, who)) });
   if (!m.ok) { log('  dm failed: ' + m.error); return null; }
   return Object.assign(rec, { msgChannel: dm.channel.id, ts: m.ts });
 }

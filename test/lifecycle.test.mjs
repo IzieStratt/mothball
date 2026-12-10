@@ -49,6 +49,18 @@ test('cant post in the channel: dms the creator instead', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)], failPost: true }); const st = {};
   await lifecycle(f.api, { apply: true }, st, NOW, quiet);
   assert.equal(st.prompted.C2.msgChannel, 'DU1'); assert.equal(f.did('chat.postMessage').at(-1)[1].channel, 'DU1');
+  assert.ok(f.did('chat.postMessage').at(-1)[1].text.includes('<@U1>'));
+});
+test('the fallback dm is a group dm: creator first, managers after, capped at 8', async () => {
+  const mgrs = ['U5', 'U1', ...Array.from({ length: 12 }, (_, i) => 'M' + i)];
+  const f = fake({ channels: [ch('C2', 'ripe', 31)], failPost: true });
+  await lifecycle(f.api, { apply: true, nemo: nemoStub(mgrs) }, {}, NOW, quiet);
+  const users = f.did('conversations.open')[0][1].users.split(',');
+  assert.equal(users.length, 8); assert.equal(users[0], 'U1'); assert.equal(users[1], 'U5'); assert.equal(new Set(users).size, 8);
+});
+test('timeout notice goes to the same group dm', async () => {
+  const f = fake(); await lifecycle(f.api, { apply: true }, asked(8), NOW, quiet);
+  assert.equal(f.did('conversations.open')[0][1].users, 'U1,U5');
 });
 test('posting is restricted (admin token says so): goes straight to the dm', async () => {
   const f = fake({ channels: [ch('C2', 'ripe', 31)] }); const st = {}; const seen = [];
