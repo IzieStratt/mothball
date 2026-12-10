@@ -1,4 +1,4 @@
-# ate-the-records
+# mothball
 
 keeps a big slack findable. a bot that archives dead channels, and a page that lists the ones worth joining: https://vs.izie.top/atetherecords
 
