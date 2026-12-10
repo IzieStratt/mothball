@@ -24,7 +24,7 @@ const ping = (users) => users.map((u) => `<@${u}>`).join(' ');
 const plain = (text) => [{ type: 'section', text: { type: 'mrkdwn', text } }];
 
 export const promptText = (c, grace, who = []) =>
-  `${who.length ? `hey ${ping(who)}, ` : 'hey, '}<#${c.id}> is about a month old now. you still want it?\nif nobody presses anything it gets archived in ${grace} days (renamed \`zzz-${c.name}\`, nothing gets deleted and it can be brought back). the creator or a channel manager can answer`;
+  `${who.length ? `hey ${ping(who)}, ` : 'hey, '}<#${c.id}> is about a month old now. you still want it?\nif nobody presses anything it gets archived in ${grace} days (renamed \`zzz-${c.name}\`, nothing gets deleted and it can be brought back)`;
 export const prompt = (c, grace, who = []) => [
   ...plain(promptText(c, grace, who)),
   { type: 'actions', elements: [
@@ -40,7 +40,6 @@ const say = {
   kept: (id, by) => `<@${by}> said keep it, so <#${id}> stays :yesyes:`,
   archivedBy: (name, zzz, by) => `<@${by}> archived #${name}. its called \`${zzz}\` now and nothing got deleted`,
   timedOut: (name, zzz, grace) => `nobody answered in ${grace} days so #${name} got archived (\`${zzz}\` now). nothing got deleted`,
-  youArchived: (name, zzz) => `you archived #${name} (\`${zzz}\` now, nothing got deleted). changed ur mind? press the button`,
   mothballed: (name, zzz, months) => `hey, i archived #${name} cause nobody said anything in it for ${months} months (its called \`${zzz}\` now, nothing got deleted). if you still want it press the button and its back`,
   restored: (id, by) => `<@${by}> brought <#${id}> back :yesyes:`,
   restoredZzz: (id, by, zzz) => `<@${by}> brought <#${id}> back but i couldnt put the old name back so its still called \`${zzz}\`, rename it urself`,
@@ -75,7 +74,7 @@ async function archiveFlow(api, o, state, id, p, { by, text, now, log }) {
   }
   state.done[id] = { name: p.name, result: 'archived', by: by || 'timeout', at: now }; delete state.prompted[id];
   state.archived ??= {};
-  if (inChannel) await notifyArchived(api, o, state, { id, name: p.name, zzz, creator: p.creator, managers: p.managers, to: by || dmUsers(p.creator, p.managers), text: by ? say.youArchived(p.name, zzz) : say.timedOut(p.name, zzz, o.grace ?? 7) + '. press the button if you want it back' });
+  if (inChannel) await notifyArchived(api, o, state, { id, name: p.name, zzz, creator: p.creator, managers: p.managers, to: dmUsers(p.creator, [by, ...(p.managers || [])]), text: (by ? say.archivedBy(p.name, zzz, by) : say.timedOut(p.name, zzz, o.grace ?? 7)) + '. press the button if you want it back' });
   else { state.archived[id] = { name: p.name, zzz, creator: p.creator, managers: p.managers, msgChannel: p.msgChannel, ts: p.ts }; await edit(api, p, finalText, withRestore(finalText, id)); }
   return zzz;
 }

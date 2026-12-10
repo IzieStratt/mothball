@@ -100,14 +100,14 @@ test('a manager nemo knows about but we didnt store can press, a stranger cant',
   const st = asked(); assert.equal(await answer(f.api, o, st, { channel: 'C2', user: 'U9', choice: 'drop', now: NOW, log: quiet }), null);
   assert.ok(st.prompted.C2 && f.did('conversations.archive').length === 0);
 });
-test('archive button in the channel: edits first (cant after), renames, archives, dms the presser a restore button', async () => {
+test('archive button in the channel: edits first (cant after), renames, archives, group-dms creator + managers a restore button', async () => {
   const f = fake(); const st = asked();
   assert.equal(await answer(f.api, {}, st, { channel: 'C2', user: 'U5', choice: 'drop', now: NOW, log: quiet }), 'drop');
   const order = f.calls.map((c) => c[0]);
   assert.ok(order.indexOf('chat.update') < order.indexOf('conversations.archive'), 'edit happens before the channel is archived');
   assert.equal(f.did('conversations.rename')[0][1].name, 'zzz-ripe'); assert.match(f.did('chat.update')[0][1].text, /<@U5> archived #ripe/);
-  const dm = f.did('chat.postMessage')[0][1]; assert.equal(dm.channel, 'DU5'); assert.ok(dm.blocks.includes(RESTORE_ID));
-  assert.equal(st.archived.C2.msgChannel, 'DU5'); assert.equal(st.done.C2.by, 'U5');
+  const dm = f.did('chat.postMessage')[0][1]; assert.equal(dm.channel, 'DU1,U5'); assert.match(dm.text, /<@U5> archived #ripe/); assert.ok(dm.blocks.includes(RESTORE_ID));
+  assert.equal(st.archived.C2.msgChannel, 'DU1,U5'); assert.equal(st.done.C2.by, 'U5');
 });
 test('if the archive fails after the edit, the prompt is put back', async () => {
   const f = fake({ failArchive: true }); const st = asked();
