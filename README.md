@@ -1,6 +1,6 @@
 # mothball
 
-keeps a big slack findable. a bot that archives dead channels, and a page that lists the ones worth joining: https://vs.izie.top/atetherecords
+keeps a big slack findable. a bot that archives dead channels, and a page that lists the ones worth joining: https://vs.izie.top/mothball
 
 ## USAGE
 three little things, all dry runs until you say `--apply`:
@@ -62,7 +62,7 @@ a plain static page. grouped by how people actually use the slack: find a ysws, 
 
 - **running programs** come from the hack club events api (`hackclub.com/api/v1/events`), same as hackclub.com/programs, so ended ones drop off on their own. the page refetches them on load, the build bakes in a snapshot for no-js
 - **links** are `hackclub.slack.com/app_redirect?channel=NAME`. no ids needed, you just have to be signed in
-- **search** is multi-word, ranked, forgives small typos. `/` focuses it, `Enter` opens the top hit, `?q=` makes a link to a search. searching every public channel (10+ members) needs a hack club auth login: that list isnt in this repo and isnt a public file, the vs.izie.top worker only hands it to someone signed in (see `personal-site/src/atetherecords`)
+- **search** is multi-word, ranked, forgives small typos. `/` focuses it, `Enter` opens the top hit, `?q=` makes a link to a search. searching every public channel (10+ members) needs a hack club auth login: that list isnt in this repo and isnt a public file, the vs.izie.top worker only hands it to someone signed in (see `personal-site/src/mothball`)
 - **where people are talking** is weekly human message counts per channel
 
 | command | what |
