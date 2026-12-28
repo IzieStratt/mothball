@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { lifecycle, answer, prompt, promptText, handleEnvelope, restore, notifyArchived, withRestore, KEEP_ID, DROP_ID, RESTORE_ID } from '../lifecycle.mjs';
 import { nemo as makeNemo } from '../nemo.mjs';
 const DAY = 86400, NOW = 2_000_000_000, quiet = () => {};
@@ -213,4 +218,29 @@ test('nemo client: no config is null, parses managers in a few shapes, errors me
   assert.equal(await mk({ nope: 1 }).managers('C1'), null); assert.equal(await mk({}, false).managers('C1'), null);
   assert.equal(await mk({ is_manager: true }).isManager('C1', 'U1'), true); assert.equal(mk.seen[0], 'https://n.test/api/v1/channels/C1/managers/U1'); assert.equal(mk.seen[1], 'Bearer nemo_live_x');
   assert.equal(await makeNemo('https://n.test', 'k', async () => { throw new Error('down'); }).isManager('C1', 'U1'), null);
+});
+
+test('a pending channel archived by someone else is dropped, not retried forever', async () => {
+  for (const [info, msgChannel] of [[{ ok: true, channel: { is_archived: true } }, 'C2'], [{ ok: false, error: 'channel_not_found' }, 'D1']]) {
+    const f = fake(); const st = asked(8, { msgChannel });
+    const api = async (m, p) => (m === 'conversations.info' ? info : f.api(m, p));
+    const r = await lifecycle(api, { apply: true }, st, NOW, quiet);
+    assert.deepEqual(r.archived, []); assert.deepEqual(r.skipped, []);
+    assert.ok(!st.prompted.C2); assert.equal(st.done.C2.result, 'archived-elsewhere');
+    assert.equal(f.did('conversations.rename').length, 0);
+    assert.equal(f.did('chat.update').length, msgChannel === 'D1' ? 1 : 0);
+  }
+});
+
+test('the old-channel sweep leaves channels someone chose to keep', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mothball-')), state = join(dir, 'state.json');
+  writeFileSync(state, JSON.stringify({ done: { C1: { result: 'kept' }, C2: { result: 'restored' }, C3: { result: 'kept-active' } } }));
+  const stub = `globalThis.fetch = async (url) => ({ status: 200, headers: new Map(), json: async () => String(url).endsWith('conversations.list')
+    ? { ok: true, channels: ['1', '2', '3', '4'].map((n) => ({ id: 'C' + n, name: 'c' + n, created: 1 })) } : { ok: true, messages: [] } });`;
+  const run = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(stub), fileURLToPath(new URL('../mothball.mjs', import.meta.url)), '--state', state],
+    { env: { ...process.env, SLACK_TOKEN: 'x' }, encoding: 'utf8' });
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(run.status, 0, run.stderr);
+  const action = (name) => run.stdout.split('\n').find((l) => l.includes('#' + name + ' '))?.split(' ')[0];
+  assert.deepEqual(['c1', 'c2', 'c3', 'c4'].map(action), ['keep', 'keep', 'archive', 'archive']);
 });
