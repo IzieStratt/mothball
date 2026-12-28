@@ -117,6 +117,8 @@ export async function notifyArchived(api, o, state, { id, name, zzz, creator, ma
   state.archived ??= {}; state.archived[id] = { name, zzz, creator, managers, msgChannel: dm.channel.id, ts: m.ts };
   return true;
 }
+// someone pressed keep or "bring it back" on it, so nothing automatic should archive it again
+export const keptByPerson = (state, id) => ['kept', 'restored'].includes(state.done?.[id]?.result);
 export const loadState = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 export const saveState = (file, s) => writeFileSync(file, JSON.stringify(s, null, 1));
 
@@ -148,6 +150,16 @@ export async function lifecycle(api, o, state, now = Date.now() / 1000, log = co
   // 1. anything we asked a while ago that nobody answered
   for (const [id, p] of Object.entries(state.prompted)) {
     if (now - p.promptedAt < grace * DAY) continue;
+    // someone else may have archived (or removed) it meanwhile: stop tracking it, or every pass retries and fails
+    const info = await api('conversations.info', { channel: id });
+    if (info.ok ? info.channel?.is_archived : info.error === 'channel_not_found') {
+      log(`drop   #${p.name} (already ${info.ok ? 'archived' : 'gone'})`);
+      if (apply) {
+        state.done[id] = { name: p.name, result: 'archived-elsewhere', at: now }; delete state.prompted[id];
+        if (p.msgChannel !== id) await edit(api, p, `#${p.name} was already archived, nothing to do`);
+      }
+      continue;
+    }
     if (keepActive > 0) { // nobody answered, but if people are clearly using it, leave it be
       const h = await api('conversations.history', { channel: id, oldest: String(now - 14 * DAY), limit: '200' });
       const real = (h.messages || []).filter((m) => !m.subtype && m.ts !== p.ts);

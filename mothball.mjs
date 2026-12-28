@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { notifyArchived, loadState, saveState } from './lifecycle.mjs';
+import { notifyArchived, loadState, saveState, keptByPerson } from './lifecycle.mjs';
 // mothball: renames dead channels zzz-<name> and archives them. Barely-used ones are only deleted with --allow-delete (admin.conversations.delete).
 // Usage: SLACK_TOKEN=xoxp-... node mothball.mjs [--apply] [--only prefix] [--include-new] [--allow-delete] [--join] [--notify] [--months 18] [--team T...]
 // Dry run unless --apply is given.
@@ -62,11 +62,13 @@ async function stats(id) {
   return { count, days: days.size, latest };
 }
 
+const kept = loadState(STATE); // answers given to lifecycle.mjs's prompts
 const channels = await listChannels();
 console.log(`${channels.length} public channels; cutoff ${new Date(cutoff * 1000).toISOString().slice(0, 10)}; ${APPLY ? 'APPLY' : 'DRY RUN'}`);
 const plan = [];
 for (const c of channels) {
   if (c.is_general || (ONLY && !c.name.startsWith(ONLY))) continue;
+  if (keptByPerson(kept, c.id)) { plan.push({ c, action: 'keep', why: 'someone said keep it' }); continue; }
   if (c.created > cutoff && !args.includes('--include-new')) { plan.push({ c, action: 'keep', why: 'created within window' }); continue; }
   let s = await stats(c.id), joined = false;
   if (s.error === 'not_in_channel' && (JOIN || APPLY)) {
